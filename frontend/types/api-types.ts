@@ -55,6 +55,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List venues */
+        get: operations["listVenues"];
+        put?: never;
+        /** Create a venue */
+        post: operations["createVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/venues/{venueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a single venue */
+        get: operations["getVenue"];
+        /** Replace a venue */
+        put: operations["updateVenue"];
+        post?: never;
+        /** Delete a venue */
+        delete: operations["deleteVenue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/performers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List performers */
+        get: operations["listPerformers"];
+        put?: never;
+        /** Create a performer */
+        post: operations["createPerformer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/performers/{performerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a single performer */
+        get: operations["getPerformer"];
+        /** Replace a performer */
+        put: operations["updatePerformer"];
+        post?: never;
+        /** Delete a performer */
+        delete: operations["deletePerformer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -62,10 +136,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List events with optional search & filters */
+        /** @description Paginated list of events with optional search & filters */
         get: operations["listEvents"];
         put?: never;
-        post?: never;
+        /** Create an event */
+        post: operations["createEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -81,94 +156,11 @@ export interface paths {
         };
         /** Get a single event */
         get: operations["getEvent"];
-        put?: never;
+        /** Replace an event (including its performers) */
+        put: operations["updateEvent"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{eventId}/seats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the seat map for an event */
-        get: operations["getSeatMap"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/{eventId}/reservations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reserve seats for an event, creating a booking with a hold */
-        post: operations["reserveTickets"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookings/{bookingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get booking details */
-        get: operations["getBooking"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookings/{bookingId}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm a booking (finalize the hold into a purchase) */
-        post: operations["confirmBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookings/{bookingId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a booking and release the held tickets */
-        post: operations["cancelBooking"];
-        delete?: never;
+        /** Delete an event */
+        delete: operations["deleteEvent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -212,12 +204,44 @@ export interface components {
             state?: string | null;
             capacity: number;
         };
+        VenueCreateRequest: {
+            name: string;
+            address: string;
+            city: string;
+            state?: string | null;
+            capacity: number;
+        };
+        VenueUpdateRequest: {
+            name: string;
+            address: string;
+            city: string;
+            state?: string | null;
+            capacity: number;
+        };
+        VenueListResponse: {
+            items: components["schemas"]["Venue"][];
+            total: number;
+        };
         Performer: {
             /** Format: uuid */
             id: string;
             name: string;
             genre: string;
             description?: string | null;
+        };
+        PerformerCreateRequest: {
+            name: string;
+            genre: string;
+            description?: string | null;
+        };
+        PerformerUpdateRequest: {
+            name: string;
+            genre: string;
+            description?: string | null;
+        };
+        PerformerListResponse: {
+            items: components["schemas"]["Performer"][];
+            total: number;
         };
         Event: {
             /** Format: uuid */
@@ -235,50 +259,40 @@ export interface components {
             venue: components["schemas"]["Venue"];
             performers: components["schemas"]["Performer"][];
         };
+        EventCreateRequest: {
+            /** Format: uuid */
+            venueId: string;
+            name: string;
+            description: string;
+            /** Format: date-time */
+            startDate: string;
+            /** Format: date-time */
+            endDate: string;
+            /** @enum {string} */
+            status?: "active" | "sold_out" | "cancelled";
+            performerIds: string[];
+        };
+        EventUpdateRequest: {
+            /** Format: uuid */
+            venueId: string;
+            name: string;
+            description: string;
+            /** Format: date-time */
+            startDate: string;
+            /** Format: date-time */
+            endDate: string;
+            /** @enum {string} */
+            status?: "active" | "sold_out" | "cancelled";
+            performerIds: string[];
+        };
         EventListResponse: {
             items: components["schemas"]["Event"][];
             total: number;
-        };
-        /** @enum {string} */
-        SeatStatus: "available" | "reserved" | "booked";
-        Seat: {
-            /** Format: uuid */
-            id: string;
-            section: string;
-            row: string;
-            seatNumber: string;
-            price: number;
-            status: components["schemas"]["SeatStatus"];
-            /** Format: date-time */
-            holdExpiresAt?: string | null;
-        };
-        SeatMap: {
-            /** Format: uuid */
-            eventId: string;
-            seats: components["schemas"]["Seat"][];
-        };
-        ReservationRequest: {
-            seatIds: string[];
-            customerName: string;
-            /** Format: email */
-            customerEmail: string;
-        };
-        Booking: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            eventId: string;
-            customerName: string;
-            /** Format: email */
-            customerEmail: string;
-            seats: components["schemas"]["Seat"][];
-            totalPrice: number;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "cancelled";
-            /** Format: date-time */
-            holdExpiresAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
+            /** @default 1 */
+            page: number;
+            /** @default 12 */
+            limit: number;
+            hasMore: boolean;
         };
     };
     responses: {
@@ -388,6 +402,245 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    listVenues: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated list of venues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueListResponse"];
+                };
+            };
+        };
+    };
+    createVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VenueCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Venue created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Venue detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VenueUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated venue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Venue deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPerformers: {
+        parameters: {
+            query?: {
+                search?: string;
+                genre?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated list of performers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformerListResponse"];
+                };
+            };
+        };
+    };
+    createPerformer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerformerCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Performer created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Performer"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getPerformer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                performerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Performer detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Performer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePerformer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                performerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerformerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated performer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Performer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deletePerformer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                performerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Performer deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     listEvents: {
         parameters: {
             query?: {
@@ -395,6 +648,8 @@ export interface operations {
                 genre?: string;
                 from?: string;
                 to?: string;
+                page?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -411,6 +666,31 @@ export interface operations {
                     "application/json": components["schemas"]["EventListResponse"];
                 };
             };
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Event created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            409: components["responses"]["Conflict"];
         };
     };
     getEvent: {
@@ -436,30 +716,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    getSeatMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Seat map with per-seat status */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SeatMap"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    reserveTickets: {
+    updateEvent: {
         parameters: {
             query?: never;
             header?: never;
@@ -470,89 +727,42 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReservationRequest"];
+                "application/json": components["schemas"]["EventUpdateRequest"];
             };
         };
         responses: {
-            /** @description Booking created (pending) */
+            /** @description Updated event */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bookingId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Booking detail */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
+                    "application/json": components["schemas"]["Event"];
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
-    confirmBooking: {
+    deleteEvent: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                bookingId: string;
+                eventId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Confirmed booking */
-            200: {
+            /** @description Event deleted */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
+                content?: never;
             };
-            409: components["responses"]["Conflict"];
-        };
-    };
-    cancelBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bookingId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cancelled booking */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            409: components["responses"]["Conflict"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

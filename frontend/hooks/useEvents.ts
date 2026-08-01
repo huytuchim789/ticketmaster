@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { listEvents } from "@/lib/api";
 
 export interface EventFilters {
@@ -11,10 +11,16 @@ export interface EventFilters {
 export const eventsKey = (filters: EventFilters) =>
   ["events", filters] as const;
 
+const EVENTS_LIMIT = 12;
+
 export function useEvents(filters: EventFilters = {}) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: eventsKey(filters),
-    queryFn: () => listEvents(filters),
-    placeholderData: (previous) => previous,
+    queryFn: async ({ pageParam = 1 }) =>
+      listEvents({ ...filters, page: pageParam, limit: EVENTS_LIMIT }),
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore ? (lastPage.page ?? 1) + 1 : undefined,
+    initialPageParam: 1,
   });
 }
+

@@ -1,19 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 
 import { EventCard } from "@/components/events/event-card";
 import { SearchBar } from "@/components/events/search-bar";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Spinner } from "@/components/ui/spinner";
 import { useEvents } from "@/hooks/useEvents";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useSearchStore } from "@/stores/search-store";
 
 export default function Home() {
   const { search, genre } = useSearchStore();
   const filters = useMemo(() => ({ search, genre }), [search, genre]);
-  const { data, isLoading, isError } = useEvents(filters);
+  const {
+    data,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEvents(filters);
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useInfiniteScroll(sentinelRef, !!hasNextPage && !isError, fetchNextPage);
+
+  const events = useMemo(() => {
+    return data?.pages.flatMap((page) => page.items) ?? [];
+  }, [data]);
 
   return (
     <div className="min-h-screen">
@@ -36,24 +51,32 @@ export default function Home() {
           <p className="text-sm text-red-600">Failed to load events.</p>
         )}
 
-        {data && (
+        {!isLoading && !isError && (
           <>
-            {data.items.length === 0 ? (
+            {events.length === 0 ? (
               <p className="py-16 text-center text-slate-500">
                 No events match your search.
               </p>
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {data.items.map((event) => (
+                {events.map((event) => (
                   <Link key={event.id} href={`/events/${event.id}`}>
                     <EventCard event={event} />
                   </Link>
                 ))}
               </div>
             )}
-            <p className="mt-8 text-sm text-slate-500">
-              Showing {data.items.length} of {data.total} events
-            </p>
+            {isFetchingNextPage && (
+              <div className="py-8">
+                <Spinner />
+              </div>
+            )}
+            <div ref={sentinelRef} />
+            {!isFetchingNextPage && !hasNextPage && events.length > 0 && (
+              <p className="mt-8 text-center text-sm text-slate-500">
+                You’ve seen all events.
+              </p>
+            )}
           </>
         )}
       </main>
