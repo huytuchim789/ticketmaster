@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { Seat, SeatStatus } from "@/types";
 import { useSeatSelection } from "@/stores/seat-selection";
+import type { Seat, SeatStatus } from "@/types";
 
 const statusStyles: Record<SeatStatus, string> = {
   available: "bg-slate-200 text-slate-400 hover:bg-indigo-500 hover:text-white",

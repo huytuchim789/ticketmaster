@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
-import Link from "next/link";
 import { Ticket } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
+
+import { EventCard } from "@/components/events/event-card";
+import { SearchBar } from "@/components/events/search-bar";
+import { Spinner } from "@/components/ui/spinner";
 import { useEvents } from "@/hooks/useEvents";
 import { useSearchStore } from "@/stores/search-store";
-import { SearchBar } from "@/components/events/search-bar";
-import { EventCard } from "@/components/events/event-card";
-import { Spinner } from "@/components/ui/spinner";
 
 export default function Home() {
   const { search, genre } = useSearchStore();

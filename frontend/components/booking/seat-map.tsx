@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSeatMap } from "@/hooks/useSeatMap";
+
 import { Spinner } from "@/components/ui/spinner";
+import { useSeatMap } from "@/hooks/useSeatMap";
 import { formatVND } from "@/lib/utils";
+
 import { Seat } from "./seat";
 
 function groupBySection<T extends { section: string }>(seats: T[]) {

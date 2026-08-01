@@ -1,17 +1,17 @@
 "use client";
 
 import { format } from "date-fns";
-import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import Link from "next/link";
+
+import { CheckoutForm } from "@/components/booking/checkout-form";
+import { SeatMap } from "@/components/booking/seat-map";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { useEvent } from "@/hooks/useEvent";
 import { useSeatMap } from "@/hooks/useSeatMap";
-import { useSeatSelection } from "@/stores/seat-selection";
 import { formatVND } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { SeatMap } from "@/components/booking/seat-map";
-import { CheckoutForm } from "@/components/booking/checkout-form";
+import { useSeatSelection } from "@/stores/seat-selection";
 
 const statusVariant = {
   active: "green",

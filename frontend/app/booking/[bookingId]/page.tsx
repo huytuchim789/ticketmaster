@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { useBooking } from "@/hooks/useBooking";
+import Link from "next/link";
+
 import { BookingTimer } from "@/components/booking/booking-timer";
 import { Spinner } from "@/components/ui/spinner";
+import { useBooking } from "@/hooks/useBooking";
 import { formatVND } from "@/lib/utils";
 
 export default function BookingPage({

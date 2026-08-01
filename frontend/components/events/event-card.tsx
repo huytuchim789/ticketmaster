@@ -1,7 +1,8 @@
 import { format } from "date-fns";
-import { MapPin, CalendarDays } from "lucide-react";
-import type { Event } from "@/types";
+import { CalendarDays,MapPin } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
+import type { Event } from "@/types";
 
 export function EventCard({ event }: { event: Event }) {
   const statusVariant = {

@@ -33,6 +33,10 @@
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.0",
+    "eslint": "^8",
+    "eslint-config-next": "14.2.35",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
     "msw": "^2.10.5",
     "openapi-msw": "^2.0.0",
     "openapi-typescript": "^7.4.0",
@@ -44,5 +48,8 @@
     "workerDirectory": [
       "public"
     ]
-  }
+  },
+  "trustedDependencies": [
+    "unrs-resolver"
+  ]
 }

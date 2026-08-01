@@ -1,8 +1,10 @@
+import "./globals.css";
+
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
-import QueryProvider from "@/providers/query-provider";
+
 import MockProvider from "@/providers/mock-provider";
-import "./globals.css";
+import QueryProvider from "@/providers/query-provider";
 
 export const metadata: Metadata = {
   title: "Ticketmaster",

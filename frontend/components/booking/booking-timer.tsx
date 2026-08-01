@@ -1,14 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { useCancelBooking } from "@/hooks/useCancelBooking";
-import { useConfirmBooking } from "@/hooks/useConfirmBooking";
-import type { Booking } from "@/types";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
+import { useCancelBooking } from "@/hooks/useCancelBooking";
+import { useConfirmBooking } from "@/hooks/useConfirmBooking";
+import type { Booking } from "@/types";
 
 const statusVariant = {
   pending: "yellow",

@@ -1,15 +1,16 @@
 "use client";
 
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import type { Seat } from "@/types";
-import { useReserveTickets } from "@/hooks/useReserveTickets";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useReserveTickets } from "@/hooks/useReserveTickets";
 import { useSeatSelection } from "@/stores/seat-selection";
+import type { Seat } from "@/types";
 
 const schema = z.object({
   customerName: z.string().min(2, "Please enter your name."),

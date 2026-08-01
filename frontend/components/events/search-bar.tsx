@@ -1,8 +1,9 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useSearchStore } from "@/stores/search-store";
+
 import { Input } from "@/components/ui/input";
+import { useSearchStore } from "@/stores/search-store";
 
 const GENRES = ["All", "V-Pop", "Hip-Hop", "Rock", "Classical"];
 
