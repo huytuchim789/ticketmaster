@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Optional
 from uuid import UUID, uuid4
 
 HOLD_DURATION_MINUTES = 10
@@ -17,14 +16,14 @@ class TicketStatus:
 class Ticket:
     id: UUID
     event_id: UUID
-    booking_id: Optional[UUID]
+    booking_id: UUID | None
     section: str
     row: str
     seat_number: str
     price: Decimal
     status: str
     version: int
-    hold_expires_at: Optional[datetime]
+    hold_expires_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -53,13 +52,11 @@ class Ticket:
         )
 
     def is_available(self) -> bool:
-        if self.status == TicketStatus.AVAILABLE:
-            return True
-        if (self.status == TicketStatus.RESERVED
-                and self.hold_expires_at
-                and self.hold_expires_at < datetime.utcnow()):
-            return True
-        return False
+        return self.status == TicketStatus.AVAILABLE or (
+            self.status == TicketStatus.RESERVED
+            and self.hold_expires_at is not None
+            and self.hold_expires_at < datetime.utcnow()
+        )
 
     def reserve(self) -> None:
         self.status = TicketStatus.RESERVED
