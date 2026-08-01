@@ -38,3 +38,6 @@ Thumbs.db
 
 # Alembic
 *.pyc
+
+# TypeScript build info
+*.tsbuildinfo
