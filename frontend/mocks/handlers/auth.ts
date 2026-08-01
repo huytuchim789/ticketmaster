@@ -1,9 +1,6 @@
 import { HttpResponse } from "msw";
-import { createOpenApiHttp } from "openapi-msw";
-import type { paths } from "@/types";
 import { getUserByToken, loginUser, registerUser } from "../db";
-
-const http = createOpenApiHttp<paths>({ baseUrl: "*/api/v1" });
+import { http } from "./http";
 
 function extractBearerToken(request: Request): string | undefined {
   const header = request.headers.get("authorization");

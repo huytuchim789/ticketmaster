@@ -1,9 +1,6 @@
 import { HttpResponse } from "msw";
-import { createOpenApiHttp } from "openapi-msw";
-import type { paths } from "@/types";
 import { cancelBooking, confirmBooking, getBooking } from "../db";
-
-const http = createOpenApiHttp<paths>({ baseUrl: "*/api/v1" });
+import { http } from "./http";
 
 export const bookingsHandlers = [
   http.get("/bookings/{bookingId}", ({ params }) => {

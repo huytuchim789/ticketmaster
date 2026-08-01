@@ -1,10 +1,7 @@
 import { HttpResponse } from "msw";
-import { createOpenApiHttp } from "openapi-msw";
-import type { paths } from "@/types";
 import { events } from "../data";
 import { getSeatStatus, getSeats, reserveSeats } from "../db";
-
-const http = createOpenApiHttp<paths>({ baseUrl: "*/api/v1" });
+import { http } from "./http";
 
 export const eventsHandlers = [
   http.get("/events", ({ query }) => {
