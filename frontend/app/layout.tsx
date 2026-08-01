@@ -8,7 +8,7 @@ import QueryProvider from "@/providers/query-provider";
 
 export const metadata: Metadata = {
   title: "Ticketmaster",
-  description: "Ticket booking system",
+  description: "Find and explore live events near you.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
