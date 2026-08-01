@@ -1,19 +1,9 @@
 import { HttpResponse } from "msw";
-import { createOpenApiHttp } from "openapi-msw";
-import type { paths } from "@/types";
-import { events } from "./data";
-import {
-  cancelBooking,
-  confirmBooking,
-  getBooking,
-  getSeatStatus,
-  getSeats,
-  reserveSeats,
-} from "./db";
+import { events } from "../data";
+import { getSeatStatus, getSeats, reserveSeats } from "../db";
+import { http } from "./http";
 
-const http = createOpenApiHttp<paths>({ baseUrl: "*/api/v1" });
-
-export const handlers = [
+export const eventsHandlers = [
   http.get("/events", ({ query }) => {
     const search = query.get("search")?.toLowerCase() ?? "";
     const genre = query.get("genre")?.toLowerCase() ?? "";
@@ -82,30 +72,6 @@ export const handlers = [
     }
 
     const result = reserveSeats(params.eventId, body.seatIds);
-    if (!result.ok) {
-      return HttpResponse.json({ detail: result.error }, { status: 409 });
-    }
-    return HttpResponse.json(result.booking);
-  }),
-
-  http.get("/bookings/{bookingId}", ({ params }) => {
-    const booking = getBooking(params.bookingId);
-    if (!booking) {
-      return HttpResponse.json({ detail: "Booking not found." }, { status: 404 });
-    }
-    return HttpResponse.json(booking);
-  }),
-
-  http.post("/bookings/{bookingId}/confirm", ({ params }) => {
-    const result = confirmBooking(params.bookingId);
-    if (!result.ok) {
-      return HttpResponse.json({ detail: result.error }, { status: 409 });
-    }
-    return HttpResponse.json(result.booking);
-  }),
-
-  http.post("/bookings/{bookingId}/cancel", ({ params }) => {
-    const result = cancelBooking(params.bookingId);
     if (!result.ok) {
       return HttpResponse.json({ detail: result.error }, { status: 409 });
     }

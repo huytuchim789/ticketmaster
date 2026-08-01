@@ -1,7 +1,6 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import List
 from uuid import UUID, uuid4
 
 
@@ -15,7 +14,7 @@ class BookingStatus:
 class Booking:
     id: UUID
     user_id: UUID
-    ticket_ids: List[UUID]
+    ticket_ids: list[UUID]
     total_price: Decimal
     status: str
     created_at: datetime
@@ -24,7 +23,7 @@ class Booking:
     @staticmethod
     def create(
         user_id: UUID,
-        ticket_ids: List[UUID],
+        ticket_ids: list[UUID],
         total_price: Decimal,
     ) -> "Booking":
         now = datetime.utcnow()

@@ -1,11 +1,11 @@
 "use client";
 
-import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 
 import { EventCard } from "@/components/events/event-card";
 import { SearchBar } from "@/components/events/search-bar";
+import { SiteHeader } from "@/components/layout/site-header";
 import { Spinner } from "@/components/ui/spinner";
 import { useEvents } from "@/hooks/useEvents";
 import { useSearchStore } from "@/stores/search-store";
@@ -17,12 +17,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-5">
-          <Ticket className="h-7 w-7 text-indigo-600" />
-          <span className="text-xl font-bold text-slate-900">Ticketmaster</span>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         <div className="mb-8">

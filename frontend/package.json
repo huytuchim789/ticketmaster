@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "generate:types": "openapi-typescript ../contracts/openapi.yaml -o types/api-types.ts"
   },
@@ -42,7 +43,8 @@
     "openapi-typescript": "^7.4.0",
     "postcss": "^8.4.0",
     "tailwindcss": "^3.4.0",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "vitest": "^4.1.10"
   },
   "msw": {
     "workerDirectory": [
