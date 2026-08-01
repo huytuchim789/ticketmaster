@@ -1,0 +1,357 @@
+openapi: 3.1.0
+info:
+  title: Ticketmaster API
+  version: 0.1.0
+  description: >
+    Contract for the Ticketmaster booking API. This file is the source of truth
+    for the frontend (generates TypeScript types) and mirrors the FastAPI
+    backend that will expose the same routes at /api/v1.
+servers:
+  - url: /api/v1
+paths:
+  /events:
+    get:
+      summary: List events with optional search & filters
+      operationId: listEvents
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Paginated list of events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+
+  /events/{eventId}:
+    get:
+      summary: Get a single event
+      operationId: getEvent
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Event detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /events/{eventId}/seats:
+    get:
+      summary: Get the seat map for an event
+      operationId: getSeatMap
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Seat map with per-seat status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeatMap"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /events/{eventId}/reservations:
+    post:
+      summary: Reserve seats for an event, creating a booking with a hold
+      operationId: reserveTickets
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+      responses:
+        "200":
+          description: Booking created (pending)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /bookings/{bookingId}:
+    get:
+      summary: Get booking details
+      operationId: getBooking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Booking detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /bookings/{bookingId}/confirm:
+    post:
+      summary: Confirm a booking (finalize the hold into a purchase)
+      operationId: confirmBooking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Confirmed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /bookings/{bookingId}/cancel:
+    post:
+      summary: Cancel a booking and release the held tickets
+      operationId: cancelBooking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+components:
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Operation conflicts with current state
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+
+    Venue:
+      type: object
+      required: [id, name, address, city, capacity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+
+    Performer:
+      type: object
+      required: [id, name, genre]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        genre:
+          type: string
+        description:
+          type: string
+          nullable: true
+
+    Event:
+      type: object
+      required: [id, venueId, name, description, startDate, endDate, status, venue, performers]
+      properties:
+        id:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, sold_out, cancelled]
+        venue:
+          $ref: "#/components/schemas/Venue"
+        performers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Performer"
+
+    EventListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+        total:
+          type: integer
+
+    SeatStatus:
+      type: string
+      enum: [available, reserved, booked]
+
+    Seat:
+      type: object
+      required: [id, section, row, seatNumber, price, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        section:
+          type: string
+        row:
+          type: string
+        seatNumber:
+          type: string
+        price:
+          type: number
+        status:
+          $ref: "#/components/schemas/SeatStatus"
+        holdExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    SeatMap:
+      type: object
+      required: [eventId, seats]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        seats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Seat"
+
+    ReservationRequest:
+      type: object
+      required: [seatIds, customerName, customerEmail]
+      properties:
+        seatIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+          format: email
+
+    Booking:
+      type: object
+      required:
+        [id, eventId, customerName, customerEmail, seats, totalPrice, status, holdExpiresAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+          format: email
+        seats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Seat"
+        totalPrice:
+          type: number
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+        holdExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
