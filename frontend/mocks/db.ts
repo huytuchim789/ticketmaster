@@ -54,6 +54,14 @@ for (const event of events) {
   state.seats.set(event.id, generateSeats(event.id));
 }
 
+export function resetDb() {
+  state.seats.clear();
+  state.bookings.clear();
+  for (const event of events) {
+    state.seats.set(event.id, generateSeats(event.id));
+  }
+}
+
 export function getSeats(eventId: string): Seat[] {
   return state.seats.get(eventId) ?? [];
 }
