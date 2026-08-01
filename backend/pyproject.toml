@@ -42,7 +42,7 @@ exclude = ["migrations", "interfaces/schemas/generated.py"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["main", "domain", "application", "infrastructure", "interfaces"]
@@ -67,3 +67,4 @@ lint = "ruff check ."
 format = "ruff format ."
 typecheck = "mypy ."
 test = "pytest"
+dev = "uvicorn main:app --reload --port 8000"
