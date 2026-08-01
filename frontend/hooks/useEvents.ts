@@ -21,6 +21,8 @@ export function useEvents(filters: EventFilters = {}) {
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? (lastPage.page ?? 1) + 1 : undefined,
     initialPageParam: 1,
+    placeholderData: (previous) => previous,
+    staleTime: 60_000,
   });
 }
 

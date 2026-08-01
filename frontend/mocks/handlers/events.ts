@@ -14,12 +14,29 @@ export const eventsHandlers = [
     let items = events;
 
     if (search) {
-      items = items.filter(
-        (e) =>
-          e.name.toLowerCase().includes(search) ||
-          e.description.toLowerCase().includes(search) ||
-          e.performers.some((p) => p.name.toLowerCase().includes(search)),
-      );
+      items = items
+        .filter(
+          (e) =>
+            e.name.toLowerCase().includes(search) ||
+            e.description.toLowerCase().includes(search) ||
+            e.performers.some((p) =>
+              p.name.toLowerCase().split(/[\s-]+/).includes(search),
+            ),
+        )
+        .sort((a, b) => {
+          const score = (e: (typeof events)[number]) => {
+            const hay = `${e.name} ${e.description}`.toLowerCase();
+            let s = hay.includes(`${search} `) || hay.includes(` ${search}`)
+              ? 2
+              : hay.includes(search)
+                ? 1
+                : 0;
+            if (e.performers.some((p) => p.name.toLowerCase().includes(search))) s += 1;
+            return s;
+          };
+          return score(b) - score(a) || 
+            new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+        });
     }
     if (genre) {
       items = items.filter((e) =>
