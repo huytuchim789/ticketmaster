@@ -41,13 +41,25 @@ exclude = ["migrations", "interfaces/schemas/generated.py"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["main", "domain", "application", "infrastructure", "interfaces"]
 
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
 exclude = ["migrations", "interfaces/schemas/generated.py"]
+
+[[tool.mypy.overrides]]
+module = "interfaces.schemas.generated"
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
 
 [tool.poe.tasks]
 generate-schemas = "datamodel-codegen --input ../contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output interfaces/schemas/generated.py"
