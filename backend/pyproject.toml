@@ -8,7 +8,7 @@ dependencies = [
     "sqlalchemy>=2.0.51",
     "psycopg[binary]>=3.3.4",
     "alembic>=1.18.5",
-    "pydantic>=2.13.4",
+    "pydantic[email]>=2.13.4",
     "pydantic-settings>=2.14.2",
     "python-dotenv>=1.0.1",
     "pyjwt>=2.13.0",
@@ -22,6 +22,8 @@ dev = [
     "pytest-asyncio>=0.24.0",
     "ruff>=0.16.1",
     "mypy>=1.14.0",
+    "datamodel-code-generator>=0.71.0",
+    "poethepoet>=0.48.0",
 ]
 
 [build-system]
@@ -34,7 +36,7 @@ package = false
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-exclude = ["migrations"]
+exclude = ["migrations", "interfaces/schemas/generated.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -45,4 +47,11 @@ known-first-party = ["main", "domain", "application", "infrastructure", "interfa
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true
-exclude = ["migrations"]
+exclude = ["migrations", "interfaces/schemas/generated.py"]
+
+[tool.poe.tasks]
+generate-schemas = "datamodel-codegen --input ../contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output interfaces/schemas/generated.py"
+lint = "ruff check ."
+format = "ruff format ."
+typecheck = "mypy ."
+test = "pytest"
