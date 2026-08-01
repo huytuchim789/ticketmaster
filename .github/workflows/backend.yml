@@ -64,4 +64,8 @@ jobs:
       - name: Test
         run: uv run pytest
         env:
-          DATABASE_URL: postgresql://ticketmaster:ticketmaster@localhost:5432/ticketmaster
+          DATABASE_URL: postgresql+psycopg://ticketmaster:ticketmaster@localhost:5432/ticketmaster
+          JWT_SECRET_KEY: change-me-in-production-0123456789abcdef
+          JWT_ALGORITHM: HS256
+          JWT_EXPIRE_MINUTES: 60
+          HOLD_DURATION_MINUTES: 10
