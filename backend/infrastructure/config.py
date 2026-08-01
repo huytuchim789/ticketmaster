@@ -10,4 +10,5 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60
     hold_duration_minutes: int = 10
 
+
 settings = Settings()

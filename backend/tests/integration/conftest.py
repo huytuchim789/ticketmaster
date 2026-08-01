@@ -24,9 +24,7 @@ def _test_db_url() -> URL:
 @pytest.fixture(scope="session", autouse=True)
 def _ensure_test_db() -> Generator[None, None, None]:
     admin_url = make_url(settings.database_url).set(database="postgres")
-    admin_engine = create_engine(
-        admin_url, isolation_level="AUTOCOMMIT", pool_pre_ping=True
-    )
+    admin_engine = create_engine(admin_url, isolation_level="AUTOCOMMIT", pool_pre_ping=True)
     with admin_engine.connect() as conn:
         exists = conn.execute(
             text("SELECT 1 FROM pg_database WHERE datname = :name"),
