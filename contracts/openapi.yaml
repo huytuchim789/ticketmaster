@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ticketmaster API
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Contract for the Ticketmaster booking API. This file is the source of truth
     for the frontend (generates TypeScript types) and mirrors the FastAPI
@@ -65,9 +65,209 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /venues:
+    get:
+      summary: List venues
+      operationId: listVenues
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of venues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueListResponse"
+    post:
+      summary: Create a venue
+      operationId: createVenue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VenueCreateRequest"
+      responses:
+        "201":
+          description: Venue created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /venues/{venueId}:
+    get:
+      summary: Get a single venue
+      operationId: getVenue
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Venue detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Replace a venue
+      operationId: updateVenue
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VenueUpdateRequest"
+      responses:
+        "200":
+          description: Updated venue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      summary: Delete a venue
+      operationId: deleteVenue
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Venue deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /performers:
+    get:
+      summary: List performers
+      operationId: listPerformers
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: genre
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of performers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerformerListResponse"
+    post:
+      summary: Create a performer
+      operationId: createPerformer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerformerCreateRequest"
+      responses:
+        "201":
+          description: Performer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Performer"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /performers/{performerId}:
+    get:
+      summary: Get a single performer
+      operationId: getPerformer
+      parameters:
+        - name: performerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Performer detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Performer"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Replace a performer
+      operationId: updatePerformer
+      parameters:
+        - name: performerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerformerUpdateRequest"
+      responses:
+        "200":
+          description: Updated performer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Performer"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      summary: Delete a performer
+      operationId: deletePerformer
+      parameters:
+        - name: performerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Performer deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /events:
     get:
-      summary: List events with optional search & filters
+      description: Paginated list of events with optional search & filters
       operationId: listEvents
       parameters:
         - name: search
@@ -88,6 +288,19 @@ paths:
           schema:
             type: string
             format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
       responses:
         "200":
           description: Paginated list of events
@@ -95,6 +308,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventListResponse"
+    post:
+      summary: Create an event
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventCreateRequest"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /events/{eventId}:
     get:
@@ -116,32 +347,9 @@ paths:
                 $ref: "#/components/schemas/Event"
         "404":
           $ref: "#/components/responses/NotFound"
-
-  /events/{eventId}/seats:
-    get:
-      summary: Get the seat map for an event
-      operationId: getSeatMap
-      parameters:
-        - name: eventId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Seat map with per-seat status
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SeatMap"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /events/{eventId}/reservations:
-    post:
-      summary: Reserve seats for an event, creating a booking with a hold
-      operationId: reserveTickets
+    put:
+      summary: Replace an event (including its performers)
+      operationId: updateEvent
       parameters:
         - name: eventId
           in: path
@@ -154,79 +362,33 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ReservationRequest"
+              $ref: "#/components/schemas/EventUpdateRequest"
       responses:
         "200":
-          description: Booking created (pending)
+          description: Updated event
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Booking"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /bookings/{bookingId}:
-    get:
-      summary: Get booking details
-      operationId: getBooking
-      parameters:
-        - name: bookingId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Booking detail
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Booking"
+                $ref: "#/components/schemas/Event"
         "404":
           $ref: "#/components/responses/NotFound"
-
-  /bookings/{bookingId}/confirm:
-    post:
-      summary: Confirm a booking (finalize the hold into a purchase)
-      operationId: confirmBooking
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      summary: Delete an event
+      operationId: deleteEvent
       parameters:
-        - name: bookingId
+        - name: eventId
           in: path
           required: true
           schema:
             type: string
             format: uuid
       responses:
-        "200":
-          description: Confirmed booking
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Booking"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /bookings/{bookingId}/cancel:
-    post:
-      summary: Cancel a booking and release the held tickets
-      operationId: cancelBooking
-      parameters:
-        - name: bookingId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Cancelled booking
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Booking"
-        "409":
-          $ref: "#/components/responses/Conflict"
+        "204":
+          description: Event deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
 
 components:
   securitySchemes:
@@ -327,6 +489,49 @@ components:
         capacity:
           type: integer
 
+    VenueCreateRequest:
+      type: object
+      required: [name, address, city, capacity]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+
+    VenueUpdateRequest:
+      type: object
+      required: [name, address, city, capacity]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+
+    VenueListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Venue"
+        total:
+          type: integer
+
     Performer:
       type: object
       required: [id, name, genre]
@@ -341,6 +546,41 @@ components:
         description:
           type: string
           nullable: true
+
+    PerformerCreateRequest:
+      type: object
+      required: [name, genre]
+      properties:
+        name:
+          type: string
+        genre:
+          type: string
+        description:
+          type: string
+          nullable: true
+
+    PerformerUpdateRequest:
+      type: object
+      required: [name, genre]
+      properties:
+        name:
+          type: string
+        genre:
+          type: string
+        description:
+          type: string
+          nullable: true
+
+    PerformerListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Performer"
+        total:
+          type: integer
 
     Event:
       type: object
@@ -372,9 +612,61 @@ components:
           items:
             $ref: "#/components/schemas/Performer"
 
+    EventCreateRequest:
+      type: object
+      required: [venueId, name, description, startDate, endDate, performerIds]
+      properties:
+        venueId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, sold_out, cancelled]
+        performerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    EventUpdateRequest:
+      type: object
+      required: [venueId, name, description, startDate, endDate, performerIds]
+      properties:
+        venueId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, sold_out, cancelled]
+        performerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
     EventListResponse:
       type: object
-      required: [items, total]
+      required: [items, total, page, limit, hasMore]
       properties:
         items:
           type: array
@@ -382,89 +674,13 @@ components:
             $ref: "#/components/schemas/Event"
         total:
           type: integer
-
-    SeatStatus:
-      type: string
-      enum: [available, reserved, booked]
-
-    Seat:
-      type: object
-      required: [id, section, row, seatNumber, price, status]
-      properties:
-        id:
-          type: string
-          format: uuid
-        section:
-          type: string
-        row:
-          type: string
-        seatNumber:
-          type: string
-        price:
-          type: number
-        status:
-          $ref: "#/components/schemas/SeatStatus"
-        holdExpiresAt:
-          type: string
-          format: date-time
-          nullable: true
-
-    SeatMap:
-      type: object
-      required: [eventId, seats]
-      properties:
-        eventId:
-          type: string
-          format: uuid
-        seats:
-          type: array
-          items:
-            $ref: "#/components/schemas/Seat"
-
-    ReservationRequest:
-      type: object
-      required: [seatIds, customerName, customerEmail]
-      properties:
-        seatIds:
-          type: array
-          items:
-            type: string
-            format: uuid
-        customerName:
-          type: string
-        customerEmail:
-          type: string
-          format: email
-
-    Booking:
-      type: object
-      required:
-        [id, eventId, customerName, customerEmail, seats, totalPrice, status, holdExpiresAt, createdAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-        eventId:
-          type: string
-          format: uuid
-        customerName:
-          type: string
-        customerEmail:
-          type: string
-          format: email
-        seats:
-          type: array
-          items:
-            $ref: "#/components/schemas/Seat"
-        totalPrice:
-          type: number
-        status:
-          type: string
-          enum: [pending, confirmed, cancelled]
-        holdExpiresAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        limit:
+          type: integer
+          minimum: 1
+          default: 12
+        hasMore:
+          type: boolean

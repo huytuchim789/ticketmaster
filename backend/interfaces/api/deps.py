@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 
 from application.use_cases.users import GetCurrentUser
 from infrastructure.database.models import User as UserModel
+from infrastructure.database.repository.event_repository import EventRepository
+from infrastructure.database.repository.performer_repository import PerformerRepository
 from infrastructure.database.repository.user_repository import UserRepository
+from infrastructure.database.repository.venue_repository import VenueRepository
 from infrastructure.database.session import SessionLocal
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -22,6 +25,18 @@ def get_db() -> Generator[Session, None, None]:
 
 def get_user_repo(db: Session = Depends(get_db)) -> UserRepository:
     return UserRepository(db)
+
+
+def get_venue_repo(db: Session = Depends(get_db)) -> VenueRepository:
+    return VenueRepository(db)
+
+
+def get_performer_repo(db: Session = Depends(get_db)) -> PerformerRepository:
+    return PerformerRepository(db)
+
+
+def get_event_repo(db: Session = Depends(get_db)) -> EventRepository:
+    return EventRepository(db)
 
 
 def get_current_user(
