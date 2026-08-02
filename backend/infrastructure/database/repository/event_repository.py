@@ -34,8 +34,14 @@ class EventRepository:
             ts_query = func.plainto_tsquery("simple", search)
             # Full-text match (uses GIN index ix_events_terms_gin_idx)
             ft_cond = EventModel.terms.op("@@")(ts_query)
-            # Fuzzy fallback (uses GIN index ix_events_name_trgm_idx via pg_trgm %)
-            trgm_cond = EventModel.name.op("%")(search)
+            # Fuzzy fallback via pg_trgm word_similarity (uses GIN index
+            # ix_events_name_trgm_lower). Case-insensitive; <% matches the query
+            # against a word inside the name (so long names do not dilute the
+            # trigram similarity).
+            # The <% operator compares against pg_trgm.word_similarity_threshold
+            # (default 0.6, too strict for typos); relax it for this transaction.
+            self.db.execute(text("SET LOCAL pg_trgm.word_similarity_threshold = 0.3"))
+            trgm_cond = func.lower(search).op("<%")(func.lower(EventModel.name))
             conditions.append(or_(ft_cond, trgm_cond))
             search_rank = func.ts_rank_cd(EventModel.terms, ts_query).label("rank")
 

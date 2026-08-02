@@ -49,6 +49,12 @@ def test_engine() -> Generator:
                 "ON events USING GIN (name gin_trgm_ops)"
             )
         )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_events_name_trgm_lower "
+                "ON events USING GIN (lower(name) gin_trgm_ops)"
+            )
+        )
     yield engine
     engine.dispose()
 

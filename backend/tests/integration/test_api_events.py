@@ -382,3 +382,29 @@ def test_search_normalized_abbreviation_matches_hyphenated_name(
     # "MTP" (uppercase) should match case-insensitively.
     body_upper = client.get("/api/v1/events", params={"search": "MTP"}).json()
     assert any(e["name"] == "Big Show" for e in body_upper["items"])
+
+
+def test_search_fuzzy_typo_case_insensitive(client: TestClient, db_session) -> None:
+    """A misspelled, lowercase query must match via pg_trgm word_similarity.
+
+    Full-text ``@@`` cannot match the typo, so this exercises the fuzzy
+    fallback and its case-insensitive lowering.
+    """
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    db_session.add(venue)
+    db_session.flush()
+    db_session.add(
+        Event(
+            venue_id=venue.id,
+            name="Taylor",
+            description="A solo acoustic show.",
+            start_date=_future(1),
+            end_date=_future(2),
+            status="active",
+        )
+    )
+    db_session.flush()
+
+    body = client.get("/api/v1/events", params={"search": "tayler"}).json()
+    assert body["total"] == 1
+    assert body["items"][0]["name"] == "Taylor"
