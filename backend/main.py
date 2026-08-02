@@ -1,6 +1,11 @@
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from application.services.event_cache import EventCache
+from interfaces.api.deps import close_event_cache, get_event_cache
 from interfaces.api.exception_handlers import register_exception_handlers
 from interfaces.api.v1.auth import router as auth_router
 from interfaces.api.v1.events import router as events_router
@@ -9,8 +14,14 @@ from interfaces.api.v1.performers import router as performers_router
 from interfaces.api.v1.venues import router as venues_router
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    close_event_cache()
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Ticketmaster API", version="0.1.0")
+    app = FastAPI(title="Ticketmaster API", version="0.1.0", lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,
@@ -29,8 +40,11 @@ def create_app() -> FastAPI:
     app.include_router(events_router, prefix="/api/v1")
 
     @app.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok"}
+    def health(cache: EventCache = Depends(get_event_cache)) -> dict:
+        return {
+            "status": "ok",
+            "cache": {"healthy": cache.healthy(), "stats": cache.stats()},
+        }
 
     return app
 

@@ -4,7 +4,11 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from application.services.event_cache import EventCache
 from application.use_cases.users import GetCurrentUser
+from domain.interfaces.services.cache import DistributedLock, KVStore
+from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
+from infrastructure.config import settings
 from infrastructure.database.models import User as UserModel
 from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.performer_repository import PerformerRepository
@@ -13,6 +17,29 @@ from infrastructure.database.repository.venue_repository import VenueRepository
 from infrastructure.database.session import SessionLocal
 
 _bearer_scheme = HTTPBearer(auto_error=False)
+
+_event_cache: EventCache | None = None
+
+
+def get_event_cache() -> EventCache:
+    """Composition root: build the Redis-backed event cache once per process."""
+    global _event_cache
+    if _event_cache is None:
+        kv: KVStore
+        lock: DistributedLock
+        if settings.redis_url:
+            kv, lock = build_redis_adapters(settings.redis_url)
+        else:
+            kv, lock = NoopKVStore(), NoopDistributedLock()
+        _event_cache = EventCache(kv, lock)
+    return _event_cache
+
+
+def close_event_cache() -> None:
+    global _event_cache
+    if _event_cache is not None:
+        _event_cache.close()
+        _event_cache = None
 
 
 def get_db() -> Generator[Session, None, None]:
