@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from typing import cast
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from infrastructure.database.models import Event as EventModel
@@ -23,28 +24,31 @@ class EventRepository:
         limit: int = 12,
     ) -> tuple[list[EventModel], int]:
         offset = (page - 1) * limit
-        query = (
-            select(EventModel)
-            .outerjoin(EventModel.performers)
-            .distinct()
-            .offset(offset)
-            .limit(limit)
-        )
-        count_query = select(func.count(EventModel.id.distinct())).outerjoin(EventModel.performers)
+        query = select(EventModel).offset(offset).limit(limit)
+        count_query = select(func.count(EventModel.id)).where(EventModel.status == status)
 
-        conditions = [EventModel.status == status]
+        conditions: list = [EventModel.status == status]
+        search_rank = None
 
         if search:
-            pattern = f"%{search}%"
-            conditions.append(
-                or_(
-                    EventModel.name.ilike(pattern),
-                    EventModel.description.ilike(pattern),
-                    PerformerModel.name.ilike(pattern),
-                )
-            )
+            ts_query = func.plainto_tsquery("simple", search)
+            # Full-text match (uses GIN index ix_events_terms_gin_idx)
+            ft_cond = EventModel.terms.op("@@")(ts_query)
+            # Fuzzy fallback via pg_trgm word_similarity (uses GIN index
+            # ix_events_name_trgm_lower). Case-insensitive; <% matches the query
+            # against a word inside the name (so long names do not dilute the
+            # trigram similarity).
+            # The <% operator compares against pg_trgm.word_similarity_threshold
+            # (default 0.6, too strict for typos); relax it for this transaction.
+            self.db.execute(text("SET LOCAL pg_trgm.word_similarity_threshold = 0.3"))
+            trgm_cond = func.lower(search).op("<%")(func.lower(EventModel.name))
+            conditions.append(or_(ft_cond, trgm_cond))
+            search_rank = func.ts_rank_cd(EventModel.terms, ts_query).label("rank")
+
         if genre:
-            conditions.append(func.lower(PerformerModel.genre) == genre.lower())
+            conditions.append(
+                EventModel.performers.any(func.lower(PerformerModel.genre) == func.lower(genre))
+            )
         if from_date:
             conditions.append(EventModel.start_date >= datetime.combine(from_date, time.min))
         if to_date:
@@ -53,12 +57,18 @@ class EventRepository:
         query = query.where(and_(*conditions))
         count_query = count_query.where(and_(*conditions))
 
+        if search_rank is not None:
+            query = query.add_columns(search_rank).order_by(
+                text("rank DESC"), EventModel.start_date
+            )
+        else:
+            query = query.order_by(EventModel.start_date)
+
         total = self.db.execute(count_query).scalar_one()
-        items = list(
-            self.db.execute(
-                query.options(selectinload(EventModel.venue)).order_by(EventModel.start_date)
-            ).scalars()
-        )
+        result = self.db.execute(
+            query.options(selectinload(EventModel.venue), selectinload(EventModel.performers))
+        ).scalars()
+        items = cast(list[EventModel], list(result))
         return items, total
 
     def find_by_id(self, event_id: str) -> EventModel | None:

@@ -40,6 +40,21 @@ def _ensure_test_db() -> Generator[None, None, None]:
 def test_engine() -> Generator:
     engine = create_engine(_test_db_url())
     Base.metadata.create_all(engine)
+    # Full-text + fuzzy search (pg_trgm) mirror the production extension/index.
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_events_name_trgm_idx "
+                "ON events USING GIN (name gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_events_name_trgm_lower "
+                "ON events USING GIN (lower(name) gin_trgm_ops)"
+            )
+        )
     yield engine
     engine.dispose()
 

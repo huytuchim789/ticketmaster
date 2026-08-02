@@ -66,7 +66,8 @@ def seed() -> None:
         db.add_all(performers)
         db.flush()
 
-        events = [
+        # Core seed events (hand-authored, mirrors frontend mock data).
+        events_seed = [
             Event(
                 venue_id=venues[0].id,
                 name="Sky Tour 2026",
@@ -122,9 +123,37 @@ def seed() -> None:
                 performers=[],
             ),
         ]
-        db.add_all(events)
+
+        # Additional randomly-generated events to reach 50 total for realistic
+        # search/pagination testing (incl. the "mtp" -> "M-TP" fuzzy edge case).
+        import random
+
+        random.seed(42)
+        prefixes = ["Night", "Live", "Tour", "Symphony", "Acoustic", "Festival", "Showcase"]
+        venues_pool = list(venues)
+        while len(events_seed) < 50:
+            v = random.choice(venues_pool)
+            day = random.randint(1, 60)
+            hour = random.choice([18, 19, 20])
+            performer = random.choice(performers)
+            city = v.city
+            num = "".join(str(random.randint(10, 99)) for _ in range(2))
+            event_obj = Event(
+                venue_id=v.id,
+                name=f"{performer.name} {random.choice(prefixes)} {num}",
+                description=f"A concert in {city} featuring {performer.name}.",
+                start_date=_date(day, hour),
+                end_date=_date(day, hour + 2 if hour <= 20 else hour + 1),
+                status=random.choice(["active", "active", "active", "sold_out"]),
+                performers=[performer],
+            )
+            events_seed.append(event_obj)
+
+        db.add_all(events_seed)
         db.commit()
-        print(f"Seeded {len(venues)} venues, {len(performers)} performers, {len(events)} events.")
+        print(
+            f"Seeded {len(venues)} venues, {len(performers)} performers, {len(events_seed)} events."
+        )
     finally:
         db.close()
 

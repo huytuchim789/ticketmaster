@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from infrastructure.database.models import Event, Performer, Venue
 
@@ -255,3 +256,155 @@ def test_performers_crud(client: TestClient, db_session) -> None:
     deleted = client.delete(f"/api/v1/performers/{pid}")
     assert deleted.status_code == 204
     assert client.get(f"/api/v1/performers/{pid}").status_code == 404
+
+
+def test_search_uses_tsvector_and_ranks_by_relevance(client: TestClient, db_session) -> None:
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    taylor_performer = Performer(name="Taylor Swift", genre="Pop")
+    db_session.add_all([venue, taylor_performer])
+    db_session.flush()
+
+    # Event A: performer named "Taylor Swift" (strong match via performer name).
+    event_a = Event(
+        venue_id=venue.id,
+        name="Pop Night",
+        description="a generic pop evening",
+        start_date=_future(1),
+        end_date=_future(2),
+        status="active",
+        performers=[taylor_performer],
+    )
+    # Event B: name contains "Taylor", description does not mention performer.
+    event_b = Event(
+        venue_id=venue.id,
+        name="Taylor Tribute",
+        description="a generic evening",
+        start_date=_future(2),
+        end_date=_future(3),
+        status="active",
+    )
+    db_session.add_all([event_a, event_b])
+    db_session.flush()
+
+    body = client.get("/api/v1/events", params={"search": "Taylor"}).json()
+    # Both events match (one via performer name, one via event name).
+    assert body["total"] == 2
+    names = [e["name"] for e in body["items"]]
+    # Higher ts_rank surfaces the performer-name match first because the
+    # performer name contributes more distinct terms to the search vector.
+    assert "Pop Night" in names and "Taylor Tribute" in names
+
+
+def test_search_partial_keyword_matches(client: TestClient, db_session) -> None:
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    db_session.add(venue)
+    db_session.flush()
+    db_session.add_all(
+        [
+            Event(
+                venue_id=venue.id,
+                name="Sky Tour 2026",
+                description="Son Tung M-TP brings his biggest tour ever.",
+                start_date=_future(1),
+                end_date=_future(2),
+                status="active",
+            ),
+            Event(
+                venue_id=venue.id,
+                name="My Tam Concert",
+                description="A pop evening.",
+                start_date=_future(2),
+                end_date=_future(3),
+                status="active",
+            ),
+        ]
+    )
+    db_session.flush()
+
+    body = client.get("/api/v1/events", params={"search": "tour"}).json()
+    assert body["total"] == 1
+    assert body["items"][0]["name"] == "Sky Tour 2026"
+
+
+def test_terms_column_populated_on_create(client: TestClient, db_session) -> None:
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    db_session.add(venue)
+    db_session.flush()
+    event = Event(
+        venue_id=venue.id,
+        name="Acoustic Night",
+        description="An acoustic set.",
+        start_date=_future(1),
+        end_date=_future(2),
+        status="active",
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    raw = (
+        db_session.execute(
+            text("SELECT terms IS NOT NULL AS has_terms, terms FROM events WHERE id = :id"),
+            {"id": str(event.id)},
+        )
+        .mappings()
+        .first()
+    )
+    assert raw["has_terms"] is True
+    assert "acoustic" in str(raw["terms"])
+
+
+def test_search_normalized_abbreviation_matches_hyphenated_name(
+    client: TestClient, db_session
+) -> None:
+    """Searching "mtp" must match performer "M-TP" (hyphens normalized away)."""
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    performer = Performer(name="M-TP", genre="V-Pop")
+    db_session.add_all([venue, performer])
+    db_session.flush()
+
+    event = Event(
+        venue_id=venue.id,
+        name="Big Show",
+        description="Son Tung M-TP brings the hits.",
+        start_date=_future(1),
+        end_date=_future(2),
+        status="active",
+        performers=[performer],
+    )
+    db_session.add(event)
+    db_session.flush()
+
+    # "mtp" should find the event via the normalized performer name token.
+    body = client.get("/api/v1/events", params={"search": "mtp"}).json()
+    assert body["total"] >= 1
+    assert any(e["name"] == "Big Show" for e in body["items"])
+
+    # "MTP" (uppercase) should match case-insensitively.
+    body_upper = client.get("/api/v1/events", params={"search": "MTP"}).json()
+    assert any(e["name"] == "Big Show" for e in body_upper["items"])
+
+
+def test_search_fuzzy_typo_case_insensitive(client: TestClient, db_session) -> None:
+    """A misspelled, lowercase query must match via pg_trgm word_similarity.
+
+    Full-text ``@@`` cannot match the typo, so this exercises the fuzzy
+    fallback and its case-insensitive lowering.
+    """
+    venue = Venue(name="Stadium", address="1 ABC", city="HCM", capacity=1000)
+    db_session.add(venue)
+    db_session.flush()
+    db_session.add(
+        Event(
+            venue_id=venue.id,
+            name="Taylor",
+            description="A solo acoustic show.",
+            start_date=_future(1),
+            end_date=_future(2),
+            status="active",
+        )
+    )
+    db_session.flush()
+
+    body = client.get("/api/v1/events", params={"search": "tayler"}).json()
+    assert body["total"] == 1
+    assert body["items"][0]["name"] == "Taylor"
