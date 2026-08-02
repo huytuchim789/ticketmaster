@@ -4,7 +4,15 @@ from fastapi.testclient import TestClient
 def test_health(client: TestClient) -> None:
     resp = client.get("/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok"}
+    body = resp.json()
+    assert body["status"] == "ok"
+    assert isinstance(body["cache"]["healthy"], bool)
+    assert set(body["cache"]["stats"]) == {
+        "detail_hits",
+        "detail_misses",
+        "list_hits",
+        "list_misses",
+    }
 
 
 def test_register_and_me_with_bearer(client: TestClient) -> None:
