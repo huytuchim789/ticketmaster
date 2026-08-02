@@ -16,7 +16,7 @@
 
 ## 📋 Table of Contents
 
-- [🎟️ Ticketmaster — System Design Deep Dive](#-ticketmaster--system-design-deep-dive)
+- [🎟️ Ticketmaster](#-ticketmaster--system-design-deep-dive)
   - [📋 Table of Contents](#-table-of-contents)
   - [✨ What is This?](#-what-is-this)
   - [🏗️ Architecture Overview](#️-architecture-overview)
