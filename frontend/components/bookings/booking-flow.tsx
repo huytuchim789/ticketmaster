@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { PaymentStep } from "@/components/bookings/payment-step";
 import { SeatMap } from "@/components/bookings/seat-map";
@@ -13,8 +14,9 @@ import { useCheckoutBooking } from "@/hooks/useCheckoutBooking";
 import { useCreateBooking } from "@/hooks/useCreateBooking";
 import { eventTicketsKey,useEventTickets } from "@/hooks/useEventTickets";
 import { myBookingsKey } from "@/hooks/useMyBookings";
+import { useSeatStream } from "@/hooks/useSeatStream";
 import { getErrorMessage, getErrorStatus } from "@/lib/api";
-import { HTTP_STATUS } from "@/lib/constants";
+import { HTTP_STATUS, TICKET_STATUS } from "@/lib/constants";
 import {
   MAX_SEATS_PER_BOOKING,
   selectedTotal,
@@ -22,7 +24,7 @@ import {
 } from "@/lib/seat-selection";
 import { formatVND } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
-import type { Booking, Event } from "@/types";
+import type { Booking, Event, Ticket } from "@/types";
 
 type Step = "select" | "pay" | "done";
 
@@ -32,10 +34,11 @@ export function BookingFlow({ event }: { event: Event }) {
   const user = useAuthStore((s) => s.user);
 
   const { data, isLoading, isError } = useEventTickets(event.id);
+  const [step, setStep] = useState<Step>("select");
+  const { live } = useSeatStream(step === "select" ? event.id : null);
   const createBooking = useCreateBooking();
   const checkout = useCheckoutBooking();
 
-  const [step, setStep] = useState<Step>("select");
   const [selected, setSelected] = useState<string[]>([]);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -43,13 +46,46 @@ export function BookingFlow({ event }: { event: Event }) {
   const [error, setError] = useState<string | null>(null);
   const [paid, setPaid] = useState<Booking | null>(null);
 
-  const tickets = data?.items ?? [];
+  const tickets = useMemo(() => data?.items ?? [], [data]);
   const total = selectedTotal(tickets, selected);
   const selectionSignature = [...selected].sort().join(",");
+  const prevTicketsRef = useRef<Ticket[]>(tickets);
+  const ownSeatsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
   }, [selectionSignature]);
+
+  useEffect(() => {
+    if (step !== "select") return;
+    const prev = prevTicketsRef.current;
+    if (prev === tickets) return;
+    prevTicketsRef.current = tickets;
+
+    const newlyTaken = selected.filter((id) => {
+      if (ownSeatsRef.current.has(id)) return false;
+      const before = prev.find((t) => t.id === id);
+      const now = tickets.find((t) => t.id === id);
+      return (
+        before?.status === TICKET_STATUS.available &&
+        now !== undefined &&
+        now.status !== TICKET_STATUS.available
+      );
+    });
+
+    if (newlyTaken.length > 0) {
+      const labels = newlyTaken
+        .map((id) => {
+          const t = tickets.find((x) => x.id === id);
+          return t ? `${t.section} ${t.row}${t.seatNumber}` : id;
+        })
+        .join(", ");
+      toast.info(
+        `${labels} ${newlyTaken.length > 1 ? "were" : "was"} just taken by another user.`,
+      );
+      setSelected((current) => current.filter((id) => !newlyTaken.includes(id)));
+    }
+  }, [step, tickets, selected]);
 
   const handleToggle = useCallback((seatId: string) => {
     setSelected((prev) => toggleSeat(prev, seatId));
@@ -65,6 +101,7 @@ export function BookingFlow({ event }: { event: Event }) {
       return;
     }
     setError(null);
+    ownSeatsRef.current = new Set(selected);
     try {
       const created = await createBooking.mutateAsync({
         eventId: event.id,
@@ -74,8 +111,10 @@ export function BookingFlow({ event }: { event: Event }) {
       const checkoutResult = await checkout.mutateAsync(created.id);
       setBooking(created);
       setClientSecret(checkoutResult.clientSecret);
+      setSelected([]);
       setStep("pay");
     } catch (err) {
+      ownSeatsRef.current = new Set();
       if (getErrorStatus(err) === HTTP_STATUS.UNAUTHORIZED) {
         router.push("/login");
         return;
@@ -89,6 +128,7 @@ export function BookingFlow({ event }: { event: Event }) {
 
   const handlePaid = (paidBooking: Booking) => {
     setPaid(paidBooking);
+    setSelected([]);
     setStep("done");
     void refreshTickets();
     void queryClient.invalidateQueries({ queryKey: myBookingsKey() });
@@ -104,14 +144,19 @@ export function BookingFlow({ event }: { event: Event }) {
       <div className="mb-4">
         <h2 className="text-2xl font-bold text-slate-900">Choose your seats</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Select up to {MAX_SEATS_PER_BOOKING} seats. Seats are held for 15
-          minutes while you complete checkout.
+          Select up to {MAX_SEATS_PER_BOOKING} seats. Seats are held while you
+          complete checkout, and can be taken by another user at any time.
         </p>
       </div>
 
       {step === "select" && (
         <>
-          <SeatMap tickets={tickets} selected={selected} onToggle={handleToggle} />
+          <SeatMap
+            tickets={tickets}
+            selected={selected}
+            onToggle={handleToggle}
+            live={live}
+          />
 
           <div className="sticky bottom-4 mt-8 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
             <div className="flex items-center justify-between gap-4">

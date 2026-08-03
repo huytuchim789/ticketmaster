@@ -423,3 +423,91 @@ def test_sweeper_expires_stale_reservations(client, db_session) -> None:
     assert expired == 1
     got = client.get(f"/api/v1/bookings/{booking_id}", headers=headers)
     assert got.json()["status"] == "expired"
+
+
+def test_seat_stream_sends_snapshot_and_updates(client, monkeypatch) -> None:
+    _, tickets = _create_event(client)
+    event_id = tickets[0]["eventId"]
+    first_ticket = tickets[0]["id"]
+
+    async def fake_stream(channel, formatter=None):
+        assert channel == f"seats:{event_id}"
+        yield formatter(f"{first_ticket}:reserved")
+
+    monkeypatch.setattr("interfaces.api.v1.events.stream_channel", fake_stream)
+
+    with client.stream("GET", f"/api/v1/events/{event_id}/tickets/stream") as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        lines: list[str] = []
+        for line in response.iter_lines():
+            lines.append(line)
+            if '"ticketId":' in "\n".join(lines):
+                break
+
+    body = "\n".join(lines)
+    assert "event: snapshot" in body
+    assert f'"id": "{first_ticket}"' in body
+    assert '"status": "available"' in body
+    assert "event: seat_changed" in body
+    assert f'"ticketId": "{first_ticket}"' in body
+    assert '"status": "reserved"' in body
+
+
+def test_seat_events_published_on_reserve_cancel_and_pay(client) -> None:
+    from interfaces.api.deps import get_seat_event_bus
+
+    published: list[tuple[str, str, str]] = []
+
+    class SpyBus:
+        def publish(self, event_id: str, ticket_id: str, status: str) -> None:
+            published.append((event_id, ticket_id, status))
+
+    app.dependency_overrides[get_seat_event_bus] = lambda: SpyBus()
+    try:
+        _, tickets = _create_event(client)
+        event_id = tickets[0]["eventId"]
+        headers = _register(client)
+        first_two = [t["id"] for t in tickets[:2]]
+        third = tickets[2]["id"]
+
+        created = client.post(
+            "/api/v1/bookings",
+            json={
+                "eventId": event_id,
+                "seatIds": first_two,
+                "idempotencyKey": "idem-e1",
+            },
+            headers=headers,
+        )
+        booking_id = created.json()["id"]
+        reserved = {t for _, t, s in published if s == "reserved"}
+        assert reserved == set(first_two)
+
+        cancel = client.delete(f"/api/v1/bookings/{booking_id}", headers=headers)
+        assert cancel.status_code == 200, cancel.text
+        released = {t for _, t, s in published if s == "available"}
+        assert released == set(first_two)
+
+        second = client.post(
+            "/api/v1/bookings",
+            json={
+                "eventId": event_id,
+                "seatIds": [third],
+                "idempotencyKey": "idem-e2",
+            },
+            headers=headers,
+        )
+        assert second.status_code == 201, second.text
+        second_id = second.json()["id"]
+
+        _override_stripe(status="succeeded")
+        client.post(f"/api/v1/bookings/{second_id}/checkout", headers=headers)
+        client.post(f"/api/v1/bookings/{second_id}/pay", headers=headers)
+        sold = {t for _, t, s in published if s == "sold"}
+        assert sold == {third}
+
+        for event_id_pub, _ticket_id, _ in published:
+            assert event_id_pub == event_id
+    finally:
+        app.dependency_overrides.pop(get_seat_event_bus, None)

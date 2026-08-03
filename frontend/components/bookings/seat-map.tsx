@@ -11,6 +11,7 @@ interface SeatMapProps {
   tickets: Ticket[];
   selected: string[];
   onToggle: (seatId: string) => void;
+  live?: boolean;
 }
 
 const statusStyle: Record<TicketStatus, string> = {
@@ -19,13 +20,22 @@ const statusStyle: Record<TicketStatus, string> = {
   sold: "bg-slate-200 text-slate-300 cursor-not-allowed",
 };
 
-export function SeatMap({ tickets, selected, onToggle }: SeatMapProps) {
+export function SeatMap({ tickets, selected, onToggle, live = false }: SeatMapProps) {
   const sections = groupTickets(tickets);
 
   return (
     <div className="space-y-8">
-      <div className="mx-auto w-full max-w-2xl rounded-full bg-slate-800 px-8 py-3 text-center text-xs font-semibold uppercase tracking-widest text-slate-200">
+      <div className="relative mx-auto w-full max-w-2xl rounded-full bg-slate-800 px-8 py-3 text-center text-xs font-semibold uppercase tracking-widest text-slate-200">
         Stage
+        {live && (
+          <span className="absolute -right-2 -top-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-emerald-700 ring-1 ring-inset ring-emerald-200">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            </span>
+            Live
+          </span>
+        )}
       </div>
 
       <div className="space-y-6">
