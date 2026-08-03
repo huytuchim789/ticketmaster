@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from infrastructure.database.models import Event, Performer, Venue
+from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.database.session import SessionLocal
 
 
@@ -16,6 +17,23 @@ def _date(days_from_now: int, hour: int = 19) -> datetime:
     d = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     d = d + timedelta(days=days_from_now)
     return d.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
+def _seat_map(vip_price: int, standard_price: int) -> dict:
+    return {
+        "sections": [
+            {
+                "name": "VIP",
+                "price": vip_price,
+                "rows": [{"letter": letter, "seats": 12} for letter in ["A", "B", "C", "D"]],
+            },
+            {
+                "name": "Standard",
+                "price": standard_price,
+                "rows": [{"letter": letter, "seats": 16} for letter in ["E", "F", "G", "H", "I"]],
+            },
+        ]
+    }
 
 
 def seed() -> None:
@@ -32,6 +50,7 @@ def seed() -> None:
                 city="Ho Chi Minh City",
                 state=None,
                 capacity=2000,
+                seat_map=_seat_map(2000000, 800000),
             ),
             Venue(
                 name="Lan Anh Stadium",
@@ -39,6 +58,7 @@ def seed() -> None:
                 city="Ho Chi Minh City",
                 state=None,
                 capacity=5000,
+                seat_map=_seat_map(1500000, 600000),
             ),
             Venue(
                 name="Hanoi Opera House",
@@ -46,6 +66,7 @@ def seed() -> None:
                 city="Hanoi",
                 state=None,
                 capacity=600,
+                seat_map=_seat_map(3000000, 1200000),
             ),
         ]
         db.add_all(venues)
@@ -150,9 +171,15 @@ def seed() -> None:
             events_seed.append(event_obj)
 
         db.add_all(events_seed)
+        db.flush()
+        ticket_repo = TicketRepository(db)
+        for event in events_seed:
+            venue = next(v for v in venues if v.id == event.venue_id)
+            ticket_repo.create_for_event(event.id, venue.seat_map or {})
         db.commit()
         print(
-            f"Seeded {len(venues)} venues, {len(performers)} performers, {len(events_seed)} events."
+            f"Seeded {len(venues)} venues, {len(performers)} performers, "
+            f"{len(events_seed)} events with tickets."
         )
     finally:
         db.close()

@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useLogout } from "@/hooks/useLogout";
 import { useAuthStore } from "@/stores/auth-store";
-
 export function SiteHeader() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -25,6 +24,12 @@ export function SiteHeader() {
           {user ? (
             <>
               <span className="text-sm text-slate-600">{user.name}</span>
+              <Link
+                href="/bookings"
+                className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+              >
+                My bookings
+              </Link>
               <Button variant="secondary" size="sm" onClick={logout}>
                 Log out
               </Button>

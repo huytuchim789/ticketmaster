@@ -36,6 +36,7 @@ class CreateVenue:
             city=body.city,
             state=body.state,
             capacity=body.capacity,
+            seat_map=body.seatMap.model_dump() if body.seatMap else None,
         )
         return repo.save(venue)
 
@@ -53,6 +54,7 @@ class UpdateVenue:
         venue.city = body.city
         venue.state = body.state
         venue.capacity = body.capacity
+        venue.seat_map = body.seatMap.model_dump() if body.seatMap else None
         return repo.save(venue)
 
 

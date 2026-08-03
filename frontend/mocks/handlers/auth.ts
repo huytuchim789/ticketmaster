@@ -1,6 +1,7 @@
 import { HttpResponse } from "msw";
 import { getUserByToken, loginUser, registerUser } from "../db";
 import { http } from "./http";
+import { HTTP_STATUS } from "@/lib/constants";
 
 function extractBearerToken(request: Request): string | undefined {
   const header = request.headers.get("authorization");
@@ -15,16 +16,16 @@ export const authHandlers = [
     if (!name || !email || !password) {
       return HttpResponse.json(
         { detail: "Name, email and password are required." },
-        { status: 400 },
+        { status: HTTP_STATUS.BAD_REQUEST },
       );
     }
     const result = registerUser(name, email, password);
     if (!result.ok) {
-      return HttpResponse.json({ detail: result.error }, { status: 409 });
+      return HttpResponse.json({ detail: result.error }, { status: HTTP_STATUS.CONFLICT });
     }
     return HttpResponse.json(
       { token: result.token, user: result.user },
-      { status: 201 },
+      { status: HTTP_STATUS.CREATED },
     );
   }),
 
@@ -33,7 +34,7 @@ export const authHandlers = [
     const { email, password } = body ?? {};
     const result = loginUser(email ?? "", password ?? "");
     if (!result.ok) {
-      return HttpResponse.json({ detail: result.error }, { status: 401 });
+      return HttpResponse.json({ detail: result.error }, { status: HTTP_STATUS.UNAUTHORIZED });
     }
     return HttpResponse.json({ token: result.token, user: result.user });
   }),
@@ -42,7 +43,7 @@ export const authHandlers = [
     const token = extractBearerToken(request);
     const user = token ? getUserByToken(token) : undefined;
     if (!user) {
-      return HttpResponse.json({ detail: "Not authenticated." }, { status: 401 });
+      return HttpResponse.json({ detail: "Not authenticated." }, { status: HTTP_STATUS.UNAUTHORIZED });
     }
     return HttpResponse.json(user);
   }),

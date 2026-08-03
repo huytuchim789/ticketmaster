@@ -6,11 +6,13 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session
 
+from application.services.event_cache import EventCache
+from infrastructure.cache import NoopDistributedLock, NoopKVStore
 from infrastructure.config import settings
 from infrastructure.database import models  # noqa: F401
 from infrastructure.database.base import Base
 from infrastructure.database.repository.user_repository import UserRepository
-from interfaces.api.deps import get_db
+from interfaces.api.deps import get_db, get_event_cache
 from main import app
 
 TEST_DB_NAME = "ticketmaster_test"
@@ -39,6 +41,9 @@ def _ensure_test_db() -> Generator[None, None, None]:
 @pytest.fixture(scope="session")
 def test_engine() -> Generator:
     engine = create_engine(_test_db_url())
+    # Drop first so schema drift (new columns/tables from later migrations)
+    # never leaves the test DB stale across runs.
+    Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     # Full-text + fuzzy search (pg_trgm) mirror the production extension/index.
     with engine.begin() as conn:
@@ -82,7 +87,12 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
 
+    def override_get_event_cache() -> EventCache:
+        # Tests never touch Redis: cache is a no-op passthrough.
+        return EventCache(NoopKVStore(), NoopDistributedLock())
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_event_cache] = override_get_event_cache
     try:
         with TestClient(app) as test_client:
             yield test_client

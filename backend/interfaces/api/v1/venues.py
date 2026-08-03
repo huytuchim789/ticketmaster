@@ -13,6 +13,7 @@ from infrastructure.database.models import Venue as VenueModel
 from infrastructure.database.repository.venue_repository import VenueRepository
 from interfaces.api.deps import get_venue_repo
 from interfaces.schemas.generated import (
+    SeatMap,
     Venue,
     VenueCreateRequest,
     VenueListResponse,
@@ -30,6 +31,7 @@ def _to_venue_response(venue: VenueModel) -> Venue:
         city=venue.city,
         state=venue.state,
         capacity=venue.capacity,
+        seatMap=SeatMap(**venue.seat_map) if venue.seat_map else None,
     )
 
 

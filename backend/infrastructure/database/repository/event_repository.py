@@ -80,6 +80,10 @@ class EventRepository:
         self.db.refresh(event)
         return event
 
+    def add_and_flush(self, event: EventModel) -> None:
+        self.db.add(event)
+        self.db.flush()
+
     def replace_performers(self, event: EventModel, performers: list[PerformerModel]) -> EventModel:
         event.performers = performers
         self.db.commit()

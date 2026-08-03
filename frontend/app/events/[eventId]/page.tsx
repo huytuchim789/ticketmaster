@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 
+import { BookingFlow } from "@/components/bookings/booking-flow";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { useEvent } from "@/hooks/useEvent";
@@ -60,6 +61,16 @@ export default function EventPage({ params }: { params: { eventId: string } }) {
             )}
           </div>
         </div>
+
+        {event.status === "active" ? (
+          <BookingFlow event={event} />
+        ) : (
+          <p className="mt-10 text-sm font-medium text-slate-400">
+            {event.status === "sold_out"
+              ? "This event is sold out."
+              : "This event is no longer accepting bookings."}
+          </p>
+        )}
       </main>
     </div>
   );

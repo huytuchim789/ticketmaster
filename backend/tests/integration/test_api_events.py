@@ -204,24 +204,40 @@ def test_event_not_found(client: TestClient) -> None:
 
 
 def test_venues_crud(client: TestClient, db_session) -> None:
+    seat_map = {"sections": [{"name": "VIP", "price": 1000, "rows": [{"letter": "A", "seats": 2}]}]}
     created = client.post(
         "/api/v1/venues",
-        json={"name": "Stadium", "address": "1 ABC", "city": "HCM", "capacity": 1000},
+        json={
+            "name": "Stadium",
+            "address": "1 ABC",
+            "city": "HCM",
+            "capacity": 1000,
+            "seatMap": seat_map,
+        },
     )
     assert created.status_code == 201
     body = created.json()
     vid = body["id"]
+    assert body["seatMap"] == seat_map
 
     got = client.get(f"/api/v1/venues/{vid}")
     assert got.status_code == 200
     assert got.json()["name"] == "Stadium"
+    assert got.json()["seatMap"] == seat_map
 
     updated = client.put(
         f"/api/v1/venues/{vid}",
-        json={"name": "Arena", "address": "2 XYZ", "city": "HN", "capacity": 500},
+        json={
+            "name": "Arena",
+            "address": "2 XYZ",
+            "city": "HN",
+            "capacity": 500,
+            "seatMap": seat_map,
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["name"] == "Arena"
+    assert updated.json()["seatMap"] == seat_map
 
     listed = client.get("/api/v1/venues").json()
     assert listed["total"] == 1
