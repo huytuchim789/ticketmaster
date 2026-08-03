@@ -210,7 +210,8 @@ class PayBooking:
             raise BookingConflictError("Checkout first to start a payment")
 
         intent = self.stripe_client.retrieve_payment_intent(booking.payment_ref)
-        if intent.get("status") != "succeeded":
+        simulate = settings.payment_simulate_dev and "localhost" in settings.stripe_api_base
+        if intent.get("status") != "succeeded" and not simulate:
             raise PaymentNotSucceededError
 
         confirmed = ConfirmPayment(self.db, self.booking_repo, self.ticket_repo).execute(

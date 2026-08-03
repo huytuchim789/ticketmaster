@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     stripe_api_base: str = "http://localhost:8420"
     stripe_webhook_secret: str = ""
     payment_currency: str = "usd"
+    payment_simulate_dev: bool = False
 
 
 settings = Settings()

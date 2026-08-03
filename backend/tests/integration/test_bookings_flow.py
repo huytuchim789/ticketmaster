@@ -373,6 +373,30 @@ def test_pay_confirms_when_succeeded(client) -> None:
     assert pay.json()["status"] == "confirmed"
 
 
+def test_pay_simulates_payment_when_dev_flag_enabled(client, monkeypatch) -> None:
+    monkeypatch.setattr("infrastructure.config.settings.payment_simulate_dev", True)
+    _, tickets = _create_event(client)
+    headers = _register(client)
+    two = [t["id"] for t in tickets[:2]]
+    created = client.post(
+        "/api/v1/bookings",
+        json={"eventId": tickets[0]["eventId"], "seatIds": two, "idempotencyKey": "idem-p3"},
+        headers=headers,
+    )
+    booking_id = created.json()["id"]
+
+    _override_stripe(status="requires_payment_method")
+    client.post(f"/api/v1/bookings/{booking_id}/checkout", headers=headers)
+    pay = client.post(f"/api/v1/bookings/{booking_id}/pay", headers=headers)
+    assert pay.status_code == 200
+    assert pay.json()["status"] == "confirmed"
+    assert pay.json()["paymentStatus"] == "paid"
+
+    state = client.get(f"/api/v1/events/{tickets[0]['eventId']}/tickets").json()["items"]
+    sold = {t["id"] for t in state if t["status"] == "sold"}
+    assert sold == set(two)
+
+
 def test_sweeper_expires_stale_reservations(client, db_session) -> None:
     _, tickets = _create_event(client)
     headers = _register(client)

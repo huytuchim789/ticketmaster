@@ -442,6 +442,26 @@ class TestPayBooking:
                 uuid4(), uuid4()
             )
 
+    def test_simulate_dev_confirms_without_succeeded_intent(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("infrastructure.config.settings.payment_simulate_dev", True)
+        repo = make_booking_repo()
+        ticket_repo = make_ticket_repo()
+        stripe_client = make_stripe(status="requires_payment_method")
+        booking = make_booking(payment_ref="pi_pending", seats=[make_ticket()])
+        repo.find_by_id_and_user.return_value = booking
+        repo.find_by_payment_ref.return_value = booking
+        ticket_repo.mark_sold.return_value = 1
+        repo.confirm.return_value = booking
+
+        result = PayBooking(MagicMock(), repo, ticket_repo, stripe_client).execute(
+            uuid4(), booking.id
+        )
+
+        assert result is booking
+        repo.confirm.assert_called_once()
+
     def test_succeeded_payment_confirms_booking(self) -> None:
         repo = make_booking_repo()
         ticket_repo = make_ticket_repo()
