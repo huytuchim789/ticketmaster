@@ -123,3 +123,14 @@ class TicketRepository:
             ),
         )
         return result.rowcount or 0
+
+    def find_expired_reserved(self) -> list[tuple[UUID, UUID]]:
+        """Return (ticket_id, event_id) for reservations that are about to be
+        swept, so callers can notify viewers after the sweep commits."""
+        result = self.db.execute(
+            select(TicketModel.id, TicketModel.event_id).where(
+                TicketModel.status == TICKET_RESERVED,
+                TicketModel.expires_at < func.now(),
+            )
+        )
+        return [(row[0], row[1]) for row in result.all()]

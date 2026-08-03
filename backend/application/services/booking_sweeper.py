@@ -5,6 +5,10 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
+from domain.interfaces.services.seat_bus import SeatEventBus
+from infrastructure.database.models.ticket import TICKET_AVAILABLE
+from infrastructure.events import NoopSeatEventBus
+
 logger = logging.getLogger(__name__)
 
 
@@ -15,8 +19,13 @@ class BookingSweeper:
     so it does not collide with request-scoped sessions.
     """
 
-    def __init__(self, db_factory: Callable[[], Session]) -> None:
+    def __init__(
+        self,
+        db_factory: Callable[[], Session],
+        bus: SeatEventBus | None = None,
+    ) -> None:
         self._db_factory = db_factory
+        self._bus = bus or NoopSeatEventBus()
 
     def sweep(self) -> tuple[int, int]:
         from infrastructure.database.repository.booking_repository import (
@@ -28,9 +37,12 @@ class BookingSweeper:
 
         db = self._db_factory()
         try:
+            released_tickets = TicketRepository(db).find_expired_reserved()
             released = TicketRepository(db).sweep_expired()
             expired = BookingRepository(db).sweep_expired()
             db.commit()
+            for ticket_id, event_id in released_tickets:
+                self._bus.publish(str(event_id), str(ticket_id), TICKET_AVAILABLE)
             logger.info(
                 "booking sweeper: released=%d tickets, expired=%d bookings",
                 released,
