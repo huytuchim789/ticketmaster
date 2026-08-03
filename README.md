@@ -1,91 +1,84 @@
-# 🎟️ Ticketmaster — System Design Deep Dive
+# 🎟️ Ticketmaster Clone
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis" />
+  <img src="https://img.shields.io/badge/Next.js-14-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/FastAPI-0.141-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/TypeScript-5.5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis" />
   <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
-  <img src="https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=white" alt="Bun" />
-  <img src="https://img.shields.io/badge/uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white" alt="uv" />
+  <img src="https://img.shields.io/badge/Bun-1.1-000000?style=for-the-badge&logo=bun&logoColor=white" alt="Bun" />
+  <img src="https://img.shields.io/badge/uv-0.4-DE5FE9?style=for-the-badge&logo=uv&logoColor=white" alt="uv" />
 </p>
 
-> 🎯 **A hands-on system design implementation of Ticketmaster** — built from scratch to master distributed systems, database internals, and real-world backend patterns.
+> **A full-stack ticket booking platform** with real-time seat selection, secure checkout and a live seat map streamed over Server-Sent Events.
 
 ---
 
 ## 📋 Table of Contents
 
-- [🎟️ Ticketmaster](#-ticketmaster--system-design-deep-dive)
-  - [📋 Table of Contents](#-table-of-contents)
-  - [✨ What is This?](#-what-is-this)
-  - [🏗️ Architecture Overview](#️-architecture-overview)
-  - [🧱 Tech Stack](#-tech-stack)
-  - [📁 Project Structure](#-project-structure)
-  - [🚀 Getting Started](#-getting-started)
-    - [Prerequisites](#prerequisites)
-    - [Installation](#installation)
-    - [Running Locally](#running-locally)
-  - [⚙️ Configuration](#️-configuration)
-  - [🗄️ Database Design](#️-database-design)
-    - [Entity Relationship](#entity-relationship)
-    - [🔬 Deep Dives Covered](#-deep-dives-covered)
-  - [🧩 System Design Concepts](#-system-design-concepts)
-  - [📚 Learning Roadmap](#-learning-roadmap)
-  - [🛣️ Roadmap](#️-roadmap)
-    - [Phase 0: Foundation ✅](#phase-0-foundation-)
-    - [Phase 1: Database Schema \& Migration](#phase-1-database-schema--migration)
-    - [Phase 2: Indexing \& Query Optimization](#phase-2-indexing--query-optimization)
-    - [Phase 3: Concurrency \& Locking](#phase-3-concurrency--locking)
-    - [Phase 4: Database Scaling](#phase-4-database-scaling)
-    - [Phase 5: FastAPI \& SQLAlchemy](#phase-5-fastapi--sqlalchemy)
-    - [Phase 6: Redis Caching \& Distributed Locking](#phase-6-redis-caching--distributed-locking)
-    - [Phase 7: Frontend \& Real-time](#phase-7-frontend--real-time)
-    - [Phase 8: Full-text Search \& Elasticsearch](#phase-8-full-text-search--elasticsearch)
-  - [🧪 Testing Strategy](#-testing-strategy)
-  - [🤝 Contributing](#-contributing)
-  - [📄 License](#-license)
+- [✨ Features](#-features)
+- [🏗️ Architecture](#️-architecture)
+- [🧱 Tech Stack](#-tech-stack)
+- [📁 Project Structure](#-project-structure)
+- [🚀 Quick Start](#-quick-start)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Running Locally](#running-locally)
+  - [Mock Mode](#mock-mode)
+  - [Payments](#payments)
+- [⚙️ Configuration](#️-configuration)
+- [🔌 API](#-api)
+- [🧪 Testing & CI](#-testing--ci)
+- [📄 License](#-license)
 
 ---
 
-## ✨ What is This?
+## ✨ Features
 
-This project is a **fully functional Ticketmaster clone** built for **learning system design**. Instead of just reading theory, this repo lets you:
-
-- 🧑‍💻 **Build** a production-grade ticket booking system step by step
-- 🗄️ **Deep dive** into PostgreSQL internals: MVCC, row-level locking, GIN indexes, partitioning
-- ⚡ **Master** FastAPI with Clean Architecture patterns
-- 🔐 **Implement** distributed locking with Redis to prevent double bookings
-- 📡 **Explore** real-time seat updates with SSE and virtual waiting queues
-
-> 💡 **Inspired by**: [HelloInterview — Ticketmaster System Design](https://www.hellointerview.com/learn/system-design/problem-breakdowns/ticketmaster)
+| Feature | Description |
+|---------|-------------|
+| 🔐 **Authentication** | Register / login with JWT access tokens and bcrypt password hashing |
+| 🎪 **Event Catalog** | Browse events with full-text search (PostgreSQL `tsvector` + trigram index), genre and date filters, infinite scrolling |
+| 🏟️ **Venues & Performers** | Venue profiles with seat maps and performer catalog |
+| 🪑 **Interactive Seat Map** | Section / row / seat picker with per-section pricing |
+| ⏳ **Ticket Holds** | Seats are reserved for a configurable hold window (default 10 min); a background sweeper releases expired holds automatically |
+| 💳 **Checkout & Payments** | Stripe Checkout integration, with a **dev-simulation mode** for local testing (no real Stripe account needed) |
+| 📡 **Real-time Seat Map** | Seats stream live over **SSE** — when another user takes a seat, it's dropped from your selection with a toast notification; a pulsing "Live" badge shows connection status |
+| 🎫 **My Bookings** | View your bookings and cancel an unpaid reservation to release the seats |
+| 🧪 **Mock Mode** | Run the frontend fully offline with **MSW** mocks, including a simulated SSE stream |
 
 ---
 
-## 🏗️ Architecture Overview
+## 🏗️ Architecture
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌──────────────┐
-│   🌐 Next.js │────▶│  ⚡ FastAPI  │────▶│  🐘 PostgreSQL│
-│   Frontend   │     │  Backend     │     │  (Primary)   │
-│  (App Router)│     │(Clean Arch)  │     │              │
-└─────────────┘     └──────┬───────┘     └──────────────┘
-                           │                     ▲
-                           ▼                     │
-                    ┌──────────────┐     ┌───────┴───────┐
-                    │  🟥 Redis    │     │  🔍 Elasticsearch│
-                    │  (Cache/Lock)│     │  (Full-text)  │
-                    └──────────────┘     └───────────────┘
+┌─────────────┐        ┌──────────────┐        ┌──────────────┐
+│  🌐 Next.js │──────▶ │  ⚡ FastAPI  │──────▶ │  🐘 PostgreSQL│
+│   Frontend  │   REST │   Backend    │  SQL   │   (Primary)  │
+│  (App Router)│       │(Clean Arch)  │        │              │
+└─────────────┘        └──────┬───────┘        └──────────────┘
+      │  SSE (EventSource)     │ ▲                    ▲
+      └───────────────┐        │ └─ Redis cache       │
+                      ▼        │   (event detail)     │
+               ┌───────────────┴───────┐              │
+               │  🟥 Redis  Pub/Sub    │              │
+               │  seat event bus       │              │
+               └───────────────▲───────┘              │
+                               │                      │
+                        💳 Stripe / localstripe ──────┘
 ```
 
 **Key Flows:**
-| Flow | Path | Pattern |
-|------|------|---------|
-| 👀 View Events | `Next.js → FastAPI EventService → PostgreSQL` | Read-through cache |
-| 🔍 Search Events | `Next.js → FastAPI SearchService → Elasticsearch` | CQRS with CDC |
-| 🎫 Book Tickets | `Next.js → FastAPI BookingService → Redis Lock → PostgreSQL` | Distributed lock |
-| ⏱️ Real-time | `FastAPI SSE → Next.js EventSource` | Server-Sent Events |
-| 🚦 Waiting Room | `Next.js → Redis Sorted Set → FastAPI` | Virtual queue |
+
+| Flow | Path |
+|------|------|
+| 👀 Browse & search events | `Next.js → FastAPI → PostgreSQL` (read-through Redis cache for event detail) |
+| 🪑 Pick seats & book | `Next.js → FastAPI → PostgreSQL` (row-level locking prevents double-booking) |
+| ⏳ Hold lifecycle | FastAPI sweeper releases expired holds; publishes seat events |
+| 📡 Live seat updates | `FastAPI publishes → Redis Pub/Sub → SSE endpoint → Next.js EventSource` |
+| 💳 Payment | `Next.js → FastAPI → Stripe (or localstripe in dev)` → webhook confirms booking |
 
 ---
 
@@ -93,64 +86,57 @@ This project is a **fully functional Ticketmaster clone** built for **learning s
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Frontend** | ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript) ![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss) | SSR, App Router, type-safe UI |
-| **Backend** | ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) | Async API, Pydantic validation |
-| **Database** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?logo=postgresql) | MVCC, ACID, full-text search |
-| **Cache** | ![Redis](https://img.shields.io/badge/Redis-7-FF4438?logo=redis) | Distributed locks, caching, queues |
-| **ORM** | ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-CC3333?logo=sqlalchemy) | Async ORM, migration with Alembic |
-| **Package** | ![uv](https://img.shields.io/badge/uv-0.4-DE5FE9?logo=uv) | Python package manager |
-| **Runtime** | ![Bun](https://img.shields.io/badge/Bun-1.1-000000?logo=bun) | JavaScript runtime & package manager |
-| **Infra** | ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker) | Containerization |
+| **Frontend** | ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js) ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript) ![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss) | SSR App Router, type-safe UI |
+| **State & Data** | ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154) ![Zustand](https://img.shields.io/badge/Zustand-5-764ABC) ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990) ![Zod](https://img.shields.io/badge/Zod-3-3E67B1) | Server state caching, client state, forms & validation |
+| **Backend** | ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) | Async API, Pydantic validation |
+| **Database** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?logo=postgresql) | ACID storage, full-text search |
+| **ORM & Migrations** | ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-CC3333?logo=sqlalchemy) ![Alembic](https://img.shields.io/badge/Alembic-1.18-3178C6) | Async ORM, schema migrations |
+| **Cache & Messaging** | ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis) | Event detail cache, seat event Pub/Sub bus, distributed lock |
+| **Payments** | ![Stripe](https://img.shields.io/badge/Stripe-11-635BFF?logo=stripe) | Checkout & webhooks (localstripe for dev) |
+| **Security** | JWT + bcrypt | Auth tokens, password hashing |
+| **API Contract** | OpenAPI (contract-first) | Single `contracts/openapi.yaml` generates Pydantic + TypeScript types |
+| **Testing** | ![Pytest](https://img.shields.io/badge/Pytest-9-C21325?logo=pytest) ![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest) ![MSW](https://img.shields.io/badge/MSW-2-FF6A33) | Backend unit/integration/concurrency tests, frontend component & hook tests, API mocking |
+| **Tooling** | ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker) ![uv](https://img.shields.io/badge/uv-0.4-DE5FE9?logo=uv) ![Bun](https://img.shields.io/badge/Bun-1.1-000000?logo=bun) | Containerization, Python & JS package management |
+| **CI/CD** | GitHub Actions | Lint, typecheck, tests and build on push / PR |
 
 ---
 
 ## 📁 Project Structure
 
 ```
-🎟️ ticketmaster/
-├── 📦 docker-compose.yml          # PostgreSQL + Redis
+ticketmaster/
+├── docker-compose.yml       # PostgreSQL, Redis, localstripe
+├── contracts/
+│   └── openapi.yaml         # API contract (single source of truth)
 │
-├── ⚡ backend/                     # FastAPI Clean Architecture
-│   ├── 🎯 main.py                 # Entry point
-│   ├── 📦 container.py            # DI container
-│   ├── 📄 pyproject.toml          # uv dependencies
-│   ├── 🐳 Dockerfile
-│   ├── 🗄️ migrations/             # Alembic
-│   ├── 🧠 domain/                 # Core business logic
-│   │   ├── entities/              # Event, Venue, Ticket, Booking, User
-│   │   └── interfaces/            # Repository & Service contracts
-│   ├── ⚙️ application/            # Use cases & DTOs
-│   ├── 🔌 infrastructure/         # Database, Redis, Stripe implementations
-│   ├── 🚪 interfaces/             # API routes & Pydantic schemas
-│   └── 🧪 tests/
-│       ├── 🔬 unit/
-│       ├── 🔗 integration/
-│       └── ⚔️ concurrency/        # Double-booking race tests
+├── backend/                 # FastAPI — Clean Architecture
+│   ├── main.py              # App entry point + lifespan tasks
+│   ├── domain/              # Entities, repository & service interfaces
+│   ├── application/         # Use cases, booking sweeper, event cache
+│   ├── infrastructure/      # DB models, repositories, Redis cache, seat bus, Stripe
+│   ├── interfaces/          # API routes (v1) + generated Pydantic schemas
+│   ├── migrations/          # Alembic
+│   ├── scripts/seed.py      # Seed venues, performers, events & tickets
+│   └── tests/               # unit/ · integration/ · concurrency/
 │
-└── 🎨 frontend/                   # Next.js 14 App Router
-    ├── 📱 app/                    # Pages & layouts
-    │   ├── 🏠 page.tsx            # Landing / Search
-    │   ├── 🎫 events/[eventId]/   # Event detail + seat map
-    │   └── 💳 booking/[bookingId]/ # Checkout page
-    ├── 🧩 components/             # Reusable components
-    │   ├── 🎨 ui/                 # Button, Modal, Countdown
-    │   ├── 🪑 events/             # SeatMap, EventCard
-    │   ├── 💰 booking/            # CheckoutForm, BookingTimer
-    │   └── 🔍 search/             # SearchBar, SearchResults
-    ├── 🪝 hooks/                  # useEvent, useBooking, useSSE
-    ├── 📚 lib/                    # API client
-    └── 📐 types/                  # TypeScript definitions
+└── frontend/                # Next.js 14 App Router
+    ├── app/                 # Pages: home, event detail, booking, auth, my bookings
+    ├── components/          # booking-flow, seat-map, search, ui
+    ├── hooks/               # useEvent, useBooking, useSeatStream, ...
+    ├── lib/                 # API client, seat-stream client, seat selection
+    ├── mocks/               # MSW handlers + browser worker
+    └── types/               # Generated TS types from the OpenAPI contract
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
 
 | Tool | Version | Why |
 |------|---------|-----|
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Latest | Run PostgreSQL & Redis |
+| [Docker](https://www.docker.com/products/docker-desktop/) | Latest | Run PostgreSQL, Redis & localstripe |
 | [Python](https://www.python.org/) | 3.12+ | FastAPI backend |
 | [uv](https://docs.astral.sh/uv/) | Latest | Python package manager |
 | [Bun](https://bun.sh/) | 1.1+ | JavaScript runtime & package manager |
@@ -158,21 +144,23 @@ This project is a **fully functional Ticketmaster clone** built for **learning s
 ### Installation
 
 ```bash
-# 1️⃣ Clone the repository
+# 1. Clone the repository
 git clone https://github.com/huytuchim789/ticketmaster.git
 cd ticketmaster
 
-# 2️⃣ Start infrastructure (PostgreSQL + Redis)
-docker-compose up -d
+# 2. Start infrastructure (PostgreSQL + Redis + localstripe)
+docker compose up -d
 
-# 3️⃣ Setup backend
+# 3. Setup the backend
 cd backend
-uv sync                      # Install Python dependencies
-uv run alembic upgrade head  # Run database migrations
+cp .env.example .env
+uv sync                                  # Install Python dependencies
+uv run alembic upgrade head              # Run database migrations
+uv run python scripts/seed.py            # Seed demo data (optional)
 
-# 4️⃣ Setup frontend
+# 4. Setup the frontend
 cd ../frontend
-bun install                  # Install JS dependencies
+bun install                              # Install JS dependencies
 ```
 
 ### Running Locally
@@ -184,207 +172,121 @@ uv run uvicorn main:app --reload --port 8000
 
 # Terminal 2: Frontend
 cd frontend
-bun run dev                  # → http://localhost:3000
-
-# Terminal 3: PostgreSQL CLI (optional)
-docker exec -it ticketmaster-postgres-1 psql -U ticketmaster
+bun run dev
 ```
 
-> 🌐 **Frontend**: http://localhost:3000
-> 🚀 **Backend API**: http://localhost:8000
-> 📖 **API Docs**: http://localhost:8000/docs (Swagger)
+| Service | URL |
+|---------|-----|
+| 🌐 Frontend | http://localhost:3000 |
+| 🚀 Backend API | http://localhost:8000 |
+| 📖 Swagger Docs | http://localhost:8000/docs |
+| 🔄 ReDoc Docs | http://localhost:8000/redoc |
+
+### Mock Mode
+
+Run the frontend without the backend — MSW intercepts every request, including the live seat stream:
+
+```bash
+cd frontend
+bun run dev:mock        # → http://localhost:3000 (no backend needed)
+```
+
+### Payments
+
+By default the backend runs in **dev-simulation mode** — set `PAYMENT_SIMULATE_DEV=true` and checkout completes instantly without a real Stripe account. Stripe Checkout sessions can also be run against `localstripe` (already in `docker-compose.yml`):
+
+```bash
+cd backend
+uv run poe stripe-mock   # start localstripe
+```
 
 ---
 
 ## ⚙️ Configuration
 
-All configuration is managed via **environment variables**:
+Backend settings are read from `backend/.env` (see `backend/.env.example`):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgresql://ticketmaster:ticketmaster@localhost:5432/ticketmaster` | PostgreSQL connection string |
+| `DATABASE_URL` | `postgresql+psycopg://ticketmaster:ticketmaster@localhost:5432/ticketmaster` | PostgreSQL connection string |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection string |
-| `STRIPE_SECRET_KEY` | — | Stripe API key (sandbox) |
-| `TICKET_HOLD_TTL` | `600` | Ticket reservation TTL (seconds) |
+| `JWT_SECRET_KEY` | — | Secret used to sign JWT tokens (set in production) |
+| `JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
+| `JWT_EXPIRE_MINUTES` | `60` | Access token lifetime |
+| `HOLD_DURATION_MINUTES` | `10` | How long reserved seats stay held before release |
+| `SWEEP_INTERVAL_SECONDS` | `60` | How often the sweeper checks for expired holds |
+| `STRIPE_API_KEY` | `sk_test_localstripe` | Stripe API key |
+| `STRIPE_API_BASE` | `http://localhost:8420` | Stripe base URL (localstripe in dev) |
+| `STRIPE_WEBHOOK_SECRET` | — | Stripe webhook signing secret |
+| `PAYMENT_SIMULATE_DEV` | `false` | Simulate successful payment instead of Stripe Checkout |
+
+Frontend settings (see `frontend/.env.local`):
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NEXT_PUBLIC_API_BASE_URL` | `/api/v1` | Backend API base URL |
+| `NEXT_PUBLIC_ENABLE_MOCK` | `false` | Enable MSW mock mode (`bun run dev:mock` sets this) |
 
 ---
 
-## 🗄️ Database Design
+## 🔌 API
 
-### Entity Relationship
+The API is **contract-first**: `contracts/openapi.yaml` is the single source of truth, and generated artifacts are committed:
 
-```
-┌───────────┐     ┌───────────┐     ┌──────────────┐
-│   Venue   │1──N│   Event   │N──M│  Performer    │
-│           │     │           │     │              │
-│ capacity  │     │ start_date│     │ name, genre  │
-│ seat_map  │     │ end_date  │     │ description  │
-│ address   │     │ status    │     │              │
-└───────────┘     └─────┬─────┘     └──────────────┘
-                        │ 1
-                        │
-                   ┌────┴──────┐
-                   │   Ticket  │
-                   │           │
-                   │ section   │
-                   │ row, seat │
-                   │ price     │
-                   │ status ◄──┐
-                   │ version   │   (OCC)
-                   └────┬─────┘
-                        │ N
-                        │
-                   ┌────┴──────┐     ┌──────────┐
-                   │  Booking  │N──1│   User   │
-                   │           │     │          │
-                   │ status    │     │ email    │
-                   │ total_price│    │ name     │
-                   └───────────┘     └──────────┘
-```
+- Backend: `interfaces/schemas/generated.py` (via `datamodel-codegen`, `uv run poe generate-schemas`)
+- Frontend: `types/api-types.ts` (via `openapi-typescript`, `bun run generate:types`)
 
-### 🔬 Deep Dives Covered
+**Endpoints:**
 
-| Topic | Implementation | Status |
-|-------|---------------|--------|
-| 🏗️ **Schema Design** | Normalization, data types, constraints | ✅ Done |
-| 📊 **Indexing** | B-tree, composite, partial, covering, GIN | 🔜 Phase 2 |
-| 🔒 **MVCC** | Transaction isolation, snapshots | 🔜 Phase 3 |
-| 🔐 **Row Locking** | `SELECT FOR UPDATE`, `FOR NO KEY UPDATE` | 🔜 Phase 3 |
-| ⚡ **OCC** | Version column, retry logic | 🔜 Phase 3 |
-| 🔄 **Table Partitioning** | Range partitioning by event_date | 🔜 Phase 4 |
-| 📈 **Query Optimization** | `EXPLAIN ANALYZE`, index-only scans | 🔜 Phase 2 |
-| 🧹 **Vacuum & Bloat** | autovacuum tuning | 🔜 Phase 4 |
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/v1/auth/register` | Create an account |
+| `POST` | `/api/v1/auth/login` | Log in, receive a JWT |
+| `GET` | `/api/v1/auth/me` | Current user |
+| `GET` | `/api/v1/venues` `/performers` `/events` | Catalog listings (search / filters / pagination) |
+| `GET` | `/api/v1/events/{eventId}` | Event detail (cached) |
+| `GET` | `/api/v1/events/{eventId}/tickets` | Seats for an event |
+| `GET` | `/api/v1/events/{eventId}/tickets/stream` | **SSE** — live seat updates |
+| `POST` | `/api/v1/bookings` | Create a booking (holds seats) |
+| `GET` | `/api/v1/bookings` | My bookings |
+| `GET` | `/api/v1/bookings/{bookingId}` | Booking detail |
+| `POST` | `/api/v1/bookings/{bookingId}/checkout` | Start checkout |
+| `POST` | `/api/v1/bookings/{bookingId}/pay` | Confirm payment |
+| `DELETE` | `/api/v1/bookings/{bookingId}` | Cancel a booking, release seats |
+
+Interactive docs are available at **http://localhost:8000/docs**.
 
 ---
 
-## 🧩 System Design Concepts
+## 🧪 Testing & CI
 
-| Concept | Implementation | Key Learnings |
-|---------|---------------|---------------|
-| ⚡ **Scaling Reads** | Redis caching, read replicas, CDN | Cache invalidation strategies |
-| 🔒 **Dealing with Contention** | Distributed locks, OCC, row locking | Lock granularity, deadlock detection |
-| 🔄 **Real-time Updates** | Server-Sent Events (SSE) | Connection management, reconnection |
-| 🔍 **Full-text Search** | PostgreSQL tsvector → Elasticsearch | Inverted indexes, ranking |
-| 🚦 **Virtual Waiting Queue** | Redis sorted sets | Fairness, TTL, position updates |
-| 🏛️ **Clean Architecture** | Domain → Application → Infrastructure → Interfaces | Dependency inversion, testability |
-| 💉 **Dependency Injection** | FastAPI `Depends` | Testable services, mockable repos |
+### Backend (`pytest` — 140 tests)
 
----
-
-## 📚 Learning Roadmap
-
-```
-Week 1-2   🗄️ Database Schema + Indexing
-Week 3     🔒 Concurrency + Locking Deep Dive
-Week 4     📈 Database Scaling + Maintenance
-Week 5-6   ⚡ FastAPI + SQLAlchemy Implementation
-Week 7     🟥 Redis: Caching + Distributed Locking
-Week 8+    🎨 Frontend + SSE + Elasticsearch
+```bash
+cd backend
+uv run ruff check .                  # lint
+uv run ruff format --check .         # formatting
+uv run mypy .                        # typecheck
+uv run pytest                        # unit + integration + concurrency tests
 ```
 
----
+### Frontend (`vitest` — 53 tests)
 
-## 🛣️ Roadmap
-
-### Phase 0: Foundation ✅
-- [x] Project structure with Clean Architecture
-- [x] Docker Compose (PostgreSQL 16 + Redis 7)
-- [x] FastAPI entry point with health check
-- [x] Next.js 14 App Router skeleton
-- [x] Alembic migration setup
-- [x] uv + Bun package management
-
-### Phase 1: Database Schema & Migration
-- [ ] Define SQLAlchemy ORM models
-- [ ] Create initial Alembic migration
-- [ ] Add constraints, foreign keys, indices
-- [ ] Seed script with sample data
-
-### Phase 2: Indexing & Query Optimization
-- [ ] Composite indexes for ticket lookups
-- [ ] Partial indexes for available tickets
-- [ ] GIN index for full-text search
-- [ ] `EXPLAIN ANALYZE` deep analysis
-- [ ] Benchmark: before vs after indexing
-
-### Phase 3: Concurrency & Locking
-- [ ] MVCC behavior experiments
-- [ ] `SELECT FOR UPDATE` — row locking
-- [ ] Deadlock creation & resolution
-- [ ] Optimistic Concurrency Control
-- [ ] Concurrency tests: 10 threads, 1 ticket
-
-### Phase 4: Database Scaling
-- [ ] Table partitioning by event_date
-- [ ] Read replicas configuration
-- [ ] Connection pooling with PgBouncer
-- [ ] autovacuum tuning
-
-### Phase 5: FastAPI & SQLAlchemy
-- [ ] Repository pattern implementation
-- [ ] Use cases: SearchEvents, ViewEvent, ReserveTicket, ConfirmBooking
-- [ ] Transaction management
-- [ ] N+1 query prevention
-
-### Phase 6: Redis Caching & Distributed Locking
-- [ ] Read-through cache for event details
-- [ ] Distributed lock for ticket reservation
-- [ ] Benchmark: Redis vs DB-only locking
-
-### Phase 7: Frontend & Real-time
-- [ ] Event list + detail page
-- [ ] Interactive seat map component
-- [ ] SSE for real-time updates
-- [ ] Virtual waiting queue UI
-
-### Phase 8: Full-text Search & Elasticsearch
-- [ ] PostgreSQL full-text search with tsvector
-- [ ] Elasticsearch integration
-- [ ] Change Data Capture sync
-
----
-
-## 🧪 Testing Strategy
-
-| Layer | Tool | Focus |
-|-------|------|-------|
-| 🧪 **Unit** | `pytest` | Domain entities, use cases |
-| 🔗 **Integration** | `pytest + testcontainers` | Database queries, API endpoints |
-| ⚔️ **Concurrency** | `pytest-asyncio` | Race conditions, deadlocks |
-| 🎭 **Frontend** | `Vitest + Testing Library` | Components, hooks |
-| 🔄 **E2E** | `Playwright` | Booking flow simulation |
-
-```python
-# Example: Concurrency test — 10 users, 1 ticket
-async def test_no_double_booking():
-    ticket = await create_available_ticket()
-    results = await asyncio.gather(*[
-        reserve_ticket(ticket.id) for _ in range(10)
-    ])
-    success_count = sum(1 for r in results if r.status == "reserved")
-    assert success_count == 1  # Only one winner 🏆
+```bash
+cd frontend
+bun run lint                         # ESLint
+bun run typecheck                    # tsc --noEmit
+bun run test                         # Vitest (components, hooks, seat-stream lib)
+bun run build                        # production build
 ```
 
----
+### CI (GitHub Actions)
 
-## 🤝 Contributing
-
-This is a **learning project**, not production software. Contributions are welcome if they improve the educational value:
-
-1. 🍴 Fork the repo
-2. 🌿 Create a branch: `git checkout -b feature/awesome-lesson`
-3. 💻 Make your changes
-4. ✅ Run tests
-5. 📬 Open a Pull Request
+- **Backend CI**: ruff lint + format, mypy, pytest against a PostgreSQL service container
+- **Frontend CI**: ESLint, typecheck, vitest, production build
 
 ---
 
 ## 📄 License
 
-This project is for **educational purposes only**. Not affiliated with Ticketmaster®.
-
----
-
-<p align="center">
-  Made with ❤️ for system design learners everywhere
-</p>
+For educational purposes only. Not affiliated with or endorsed by Ticketmaster®.
