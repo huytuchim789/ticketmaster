@@ -183,6 +183,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{eventId}/tickets/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream seat status changes for an event (Server-Sent Events) */
+        get: operations["streamEventTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bookings": {
         parameters: {
             query?: never;
@@ -398,6 +415,16 @@ export interface components {
         };
         /** @enum {string} */
         TicketStatus: "available" | "reserved" | "sold";
+        SeatEvent: {
+            /** Format: uuid */
+            ticketId: string;
+            status: components["schemas"]["TicketStatus"];
+        };
+        SeatSnapshot: {
+            /** Format: uuid */
+            eventId: string;
+            items: components["schemas"]["Ticket"][];
+        };
         Ticket: {
             /** Format: uuid */
             id: string;
@@ -952,6 +979,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketListResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    streamEventTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Server-Sent Events stream. A `snapshot` event with the current
+             *     seats is sent on connect, followed by `seat_changed` events.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SeatEvent"];
                 };
             };
             404: components["responses"]["NotFound"];
