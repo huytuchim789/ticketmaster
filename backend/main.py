@@ -11,7 +11,11 @@ from application.services.booking_sweeper import BookingSweeper
 from application.services.event_cache import EventCache
 from infrastructure.config import settings
 from infrastructure.database.session import SessionLocal
-from interfaces.api.deps import close_event_cache, get_event_cache
+from interfaces.api.deps import (
+    close_event_cache,
+    get_event_cache,
+    get_seat_event_bus,
+)
 from interfaces.api.exception_handlers import register_exception_handlers
 from interfaces.api.v1.auth import router as auth_router
 from interfaces.api.v1.bookings import (
@@ -29,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 async def _run_sweep_loop() -> None:
-    sweeper = BookingSweeper(SessionLocal)
+    sweeper = BookingSweeper(SessionLocal, bus=get_seat_event_bus())
     interval = settings.sweep_interval_seconds
     while True:
         await asyncio.sleep(interval)

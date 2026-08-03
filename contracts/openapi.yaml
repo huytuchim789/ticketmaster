@@ -415,6 +415,29 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /events/{eventId}/tickets/stream:
+    get:
+      summary: Stream seat status changes for an event (Server-Sent Events)
+      operationId: streamEventTickets
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: |
+            Server-Sent Events stream. A `snapshot` event with the current
+            seats is sent on connect, followed by `seat_changed` events.
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/SeatEvent"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /bookings:
     post:
       summary: Reserve seats for an event
@@ -902,6 +925,28 @@ components:
     TicketStatus:
       type: string
       enum: [available, reserved, sold]
+
+    SeatEvent:
+      type: object
+      required: [ticketId, status]
+      properties:
+        ticketId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+
+    SeatSnapshot:
+      type: object
+      required: [eventId, items]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
 
     Ticket:
       type: object

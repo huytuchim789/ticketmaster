@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from application.services.event_cache import EventCache
 from application.use_cases.users import GetCurrentUser
 from domain.interfaces.services.cache import DistributedLock, KVStore
+from domain.interfaces.services.seat_bus import SeatEventBus
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
 from infrastructure.database.models import User as UserModel
@@ -17,11 +18,13 @@ from infrastructure.database.repository.ticket_repository import TicketRepositor
 from infrastructure.database.repository.user_repository import UserRepository
 from infrastructure.database.repository.venue_repository import VenueRepository
 from infrastructure.database.session import SessionLocal
+from infrastructure.events import build_seat_event_bus
 from infrastructure.external.stripe import StripeClient
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 _event_cache: EventCache | None = None
+_seat_event_bus: SeatEventBus | None = None
 
 
 def get_event_cache() -> EventCache:
@@ -43,6 +46,14 @@ def close_event_cache() -> None:
     if _event_cache is not None:
         _event_cache.close()
         _event_cache = None
+
+
+def get_seat_event_bus() -> SeatEventBus:
+    """Composition root: build the Redis-backed seat event bus once per process."""
+    global _seat_event_bus
+    if _seat_event_bus is None:
+        _seat_event_bus = build_seat_event_bus(settings.redis_url)
+    return _seat_event_bus
 
 
 def get_db() -> Generator[Session, None, None]:

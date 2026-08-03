@@ -1,8 +1,11 @@
-import { HttpResponse } from "msw";
+import { HttpResponse, sse } from "msw";
 import { events } from "../data";
 import { getEventTickets } from "../db";
 import { http } from "./http";
-import { HTTP_STATUS } from "@/lib/constants";
+import { HTTP_STATUS, TICKET_STATUS } from "@/lib/constants";
+import type { Ticket, TicketStatus } from "@/types";
+
+const simReserved = new Map<string, Set<string>>();
 
 export const eventsHandlers = [
   http.get("/events", ({ query }) => {
@@ -80,5 +83,55 @@ export const eventsHandlers = [
     const section = query.get("section") ?? undefined;
     const items = getEventTickets(event.id, section);
     return HttpResponse.json({ items, total: items.length });
+  }),
+
+  sse<
+    {
+      message: unknown;
+      snapshot: { eventId: string; items: Ticket[] };
+      seat_changed: { ticketId: string; status: TicketStatus };
+    },
+    { eventId: string }
+  >("*/api/v1/events/:eventId/tickets/stream", ({ client, params }) => {
+    const eventId = params.eventId;
+    if (!events.some((e) => e.id === eventId)) {
+      client.close();
+      return;
+    }
+    const tickets = getEventTickets(eventId);
+    client.send({ event: "snapshot", data: { eventId, items: tickets } });
+
+    const reservedBySim = simReserved.get(eventId) ?? new Set<string>();
+    simReserved.set(eventId, reservedBySim);
+
+    setInterval(() => {
+      const available = tickets.filter(
+        (t) => t.status === TICKET_STATUS.available && !reservedBySim.has(t.id),
+      );
+      if (available.length === 0) return;
+      const seat = available[Math.floor(Math.random() * available.length)];
+      seat.status = TICKET_STATUS.reserved;
+      reservedBySim.add(seat.id);
+      client.send({
+        event: "seat_changed",
+        data: { ticketId: seat.id, status: seat.status },
+      });
+    }, 6000);
+
+    setInterval(() => {
+      if (reservedBySim.size === 0) return;
+      const seatId = [...reservedBySim][Math.floor(Math.random() * reservedBySim.size)];
+      const seat = tickets.find((t) => t.id === seatId);
+      if (!seat || seat.status !== TICKET_STATUS.reserved) {
+        reservedBySim.delete(seatId);
+        return;
+      }
+      seat.status = TICKET_STATUS.available;
+      reservedBySim.delete(seatId);
+      client.send({
+        event: "seat_changed",
+        data: { ticketId: seat.id, status: seat.status },
+      });
+    }, 12000);
   }),
 ];

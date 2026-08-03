@@ -1,7 +1,10 @@
+from collections.abc import AsyncIterator
 from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 
 from application.services.event_cache import EventCache
 from application.use_cases.events import (
@@ -18,6 +21,7 @@ from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.performer_repository import PerformerRepository
 from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.database.repository.venue_repository import VenueRepository
+from infrastructure.events.sse import format_event, stream_channel
 from interfaces.api.deps import (
     get_event_cache,
     get_event_repo,
@@ -128,6 +132,44 @@ def list_event_tickets(
     items, total = ListTickets().execute(ticket_repo, event_repo, event_id, section)
     response.headers["Cache-Control"] = "public, max-age=30"
     return TicketListResponse(items=[_to_ticket_response(t) for t in items], total=total)
+
+
+@router.get("/{event_id}/tickets/stream")
+async def stream_event_tickets(
+    event_id: UUID,
+    event_repo: EventRepository = Depends(get_event_repo),
+    ticket_repo: TicketRepository = Depends(get_ticket_repo),
+) -> StreamingResponse:
+    items, _ = await run_in_threadpool(
+        ListTickets().execute, ticket_repo, event_repo, event_id, None
+    )
+    snapshot = [_to_ticket_response(t) for t in items]
+    channel = f"seats:{event_id}"
+
+    def _seat_event(raw: str) -> str:
+        ticket_id, status = raw.split(":", 1)
+        return format_event("seat_changed", {"ticketId": ticket_id, "status": status})
+
+    async def event_source() -> AsyncIterator[str]:
+        yield format_event(
+            "snapshot",
+            {
+                "eventId": str(event_id),
+                "items": [t.model_dump(mode="json") for t in snapshot],
+            },
+        )
+        async for chunk in stream_channel(channel, _seat_event):
+            yield chunk
+
+    return StreamingResponse(
+        event_source(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("", response_model=Event, status_code=status.HTTP_201_CREATED)

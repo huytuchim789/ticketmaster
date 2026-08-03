@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from application.use_cases.bookings import (
+    BookingNotFoundError,
     CancelBooking,
     CheckoutBooking,
     CreateBooking,
@@ -11,7 +12,13 @@ from application.use_cases.bookings import (
     ListBookings,
     PayBooking,
 )
+from domain.interfaces.services.seat_bus import SeatEventBus
 from infrastructure.database.models import Booking as BookingModel
+from infrastructure.database.models.ticket import (
+    TICKET_AVAILABLE,
+    TICKET_RESERVED,
+    TICKET_SOLD,
+)
 from infrastructure.database.repository.booking_repository import BookingRepository
 from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.ticket_repository import TicketRepository
@@ -21,6 +28,7 @@ from interfaces.api.deps import (
     get_current_user,
     get_db,
     get_event_repo,
+    get_seat_event_bus,
     get_stripe_client,
     get_ticket_repo,
 )
@@ -35,6 +43,11 @@ from interfaces.schemas.generated import (
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 payments_router = APIRouter(prefix="/payments", tags=["payments"])
+
+
+def _publish_seats(bus: SeatEventBus, event_id: UUID, seat_ids: list[UUID], status: str) -> None:
+    for seat_id in seat_ids:
+        bus.publish(str(event_id), str(seat_id), status)
 
 
 def _to_booking_response(b: BookingModel) -> Booking:
@@ -73,11 +86,14 @@ def create_booking(
     booking_repo: BookingRepository = Depends(get_booking_repo),
     ticket_repo: TicketRepository = Depends(get_ticket_repo),
     event_repo: EventRepository = Depends(get_event_repo),
+    bus: SeatEventBus = Depends(get_seat_event_bus),
 ) -> Booking:
     booking, created = CreateBooking().execute(
         db, booking_repo, ticket_repo, event_repo, user.id, body
     )
     response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+    if created:
+        _publish_seats(bus, booking.event_id, [s.id for s in booking.seats], TICKET_RESERVED)
     return _to_booking_response(booking)
 
 
@@ -108,10 +124,15 @@ def cancel_booking(
     db=Depends(get_db),
     booking_repo: BookingRepository = Depends(get_booking_repo),
     ticket_repo: TicketRepository = Depends(get_ticket_repo),
+    bus: SeatEventBus = Depends(get_seat_event_bus),
 ) -> Booking:
-    return _to_booking_response(
-        CancelBooking().execute(db, booking_repo, ticket_repo, user.id, booking_id)
-    )
+    booking = booking_repo.find_by_id_and_user(booking_id, user.id)
+    if booking is None:
+        raise BookingNotFoundError
+    seat_ids = [s.id for s in booking.seats]
+    booking = CancelBooking().execute(db, booking_repo, ticket_repo, user.id, booking_id)
+    _publish_seats(bus, booking.event_id, seat_ids, TICKET_AVAILABLE)
+    return _to_booking_response(booking)
 
 
 @router.post("/{booking_id}/checkout", response_model=CheckoutResponse)
@@ -133,10 +154,11 @@ def pay_booking(
     booking_repo: BookingRepository = Depends(get_booking_repo),
     ticket_repo: TicketRepository = Depends(get_ticket_repo),
     stripe_client: StripeClient = Depends(get_stripe_client),
+    bus: SeatEventBus = Depends(get_seat_event_bus),
 ) -> Booking:
-    return _to_booking_response(
-        PayBooking(db, booking_repo, ticket_repo, stripe_client).execute(user.id, booking_id)
-    )
+    booking = PayBooking(db, booking_repo, ticket_repo, stripe_client).execute(user.id, booking_id)
+    _publish_seats(bus, booking.event_id, [s.id for s in booking.seats], TICKET_SOLD)
+    return _to_booking_response(booking)
 
 
 @payments_router.post("/stripe/webhook", response_model=dict)
@@ -146,10 +168,17 @@ async def stripe_webhook(
     booking_repo: BookingRepository = Depends(get_booking_repo),
     ticket_repo: TicketRepository = Depends(get_ticket_repo),
     stripe_client: StripeClient = Depends(get_stripe_client),
+    bus: SeatEventBus = Depends(get_seat_event_bus),
 ) -> dict:
     payload = await request.body()
     signature = request.headers.get("Stripe-Signature", "")
     result = HandleStripeWebhook(db, booking_repo, ticket_repo, stripe_client).execute(
         payload, signature
     )
+    if result is not None and result.get("type") == "payment_intent.succeeded":
+        payment_ref = result.get("data", {}).get("object", {}).get("id")
+        if payment_ref:
+            booking = booking_repo.find_by_payment_ref(payment_ref)
+            if booking is not None:
+                _publish_seats(bus, booking.event_id, [s.id for s in booking.seats], TICKET_SOLD)
     return result if result is not None else {"received": True}
