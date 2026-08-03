@@ -101,11 +101,17 @@ export const eventsHandlers = [
     const tickets = getEventTickets(eventId);
     client.send({ event: "snapshot", data: { eventId, items: tickets } });
 
+    const reservedBySim = simReserved.get(eventId) ?? new Set<string>();
+    simReserved.set(eventId, reservedBySim);
+
     setInterval(() => {
-      const available = tickets.filter((t) => t.status === TICKET_STATUS.available);
+      const available = tickets.filter(
+        (t) => t.status === TICKET_STATUS.available && !reservedBySim.has(t.id),
+      );
       if (available.length === 0) return;
       const seat = available[Math.floor(Math.random() * available.length)];
       seat.status = TICKET_STATUS.reserved;
+      reservedBySim.add(seat.id);
       client.send({
         event: "seat_changed",
         data: { ticketId: seat.id, status: seat.status },
@@ -113,10 +119,15 @@ export const eventsHandlers = [
     }, 6000);
 
     setInterval(() => {
-      const reserved = tickets.filter((t) => t.status === TICKET_STATUS.reserved);
-      if (reserved.length === 0) return;
-      const seat = reserved[Math.floor(Math.random() * reserved.length)];
+      if (reservedBySim.size === 0) return;
+      const seatId = [...reservedBySim][Math.floor(Math.random() * reservedBySim.size)];
+      const seat = tickets.find((t) => t.id === seatId);
+      if (!seat || seat.status !== TICKET_STATUS.reserved) {
+        reservedBySim.delete(seatId);
+        return;
+      }
       seat.status = TICKET_STATUS.available;
+      reservedBySim.delete(seatId);
       client.send({
         event: "seat_changed",
         data: { ticketId: seat.id, status: seat.status },

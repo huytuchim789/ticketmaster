@@ -34,11 +34,11 @@ export function BookingFlow({ event }: { event: Event }) {
   const user = useAuthStore((s) => s.user);
 
   const { data, isLoading, isError } = useEventTickets(event.id);
-  const { live } = useSeatStream(event.id);
+  const [step, setStep] = useState<Step>("select");
+  const { live } = useSeatStream(step === "select" ? event.id : null);
   const createBooking = useCreateBooking();
   const checkout = useCheckoutBooking();
 
-  const [step, setStep] = useState<Step>("select");
   const [selected, setSelected] = useState<string[]>([]);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -50,17 +50,20 @@ export function BookingFlow({ event }: { event: Event }) {
   const total = selectedTotal(tickets, selected);
   const selectionSignature = [...selected].sort().join(",");
   const prevTicketsRef = useRef<Ticket[]>(tickets);
+  const ownSeatsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
   }, [selectionSignature]);
 
   useEffect(() => {
+    if (step !== "select") return;
     const prev = prevTicketsRef.current;
     if (prev === tickets) return;
     prevTicketsRef.current = tickets;
 
     const newlyTaken = selected.filter((id) => {
+      if (ownSeatsRef.current.has(id)) return false;
       const before = prev.find((t) => t.id === id);
       const now = tickets.find((t) => t.id === id);
       return (
@@ -82,7 +85,7 @@ export function BookingFlow({ event }: { event: Event }) {
       );
       setSelected((current) => current.filter((id) => !newlyTaken.includes(id)));
     }
-  }, [tickets, selected]);
+  }, [step, tickets, selected]);
 
   const handleToggle = useCallback((seatId: string) => {
     setSelected((prev) => toggleSeat(prev, seatId));
@@ -98,6 +101,7 @@ export function BookingFlow({ event }: { event: Event }) {
       return;
     }
     setError(null);
+    ownSeatsRef.current = new Set(selected);
     try {
       const created = await createBooking.mutateAsync({
         eventId: event.id,
@@ -107,8 +111,10 @@ export function BookingFlow({ event }: { event: Event }) {
       const checkoutResult = await checkout.mutateAsync(created.id);
       setBooking(created);
       setClientSecret(checkoutResult.clientSecret);
+      setSelected([]);
       setStep("pay");
     } catch (err) {
+      ownSeatsRef.current = new Set();
       if (getErrorStatus(err) === HTTP_STATUS.UNAUTHORIZED) {
         router.push("/login");
         return;
@@ -122,6 +128,7 @@ export function BookingFlow({ event }: { event: Event }) {
 
   const handlePaid = (paidBooking: Booking) => {
     setPaid(paidBooking);
+    setSelected([]);
     setStep("done");
     void refreshTickets();
     void queryClient.invalidateQueries({ queryKey: myBookingsKey() });

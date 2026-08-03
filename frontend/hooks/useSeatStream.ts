@@ -10,14 +10,17 @@ import {
 } from "@/lib/seat-stream";
 import type { TicketListResponse } from "@/types";
 
-export function useSeatStream(eventId: string) {
+export function useSeatStream(eventId: string | null) {
   const queryClient = useQueryClient();
   const [live, setLive] = useState(false);
-  const eventIdRef = useRef(eventId);
-  eventIdRef.current = eventId;
+  const eventIdRef = useRef(eventId ?? "");
+  eventIdRef.current = eventId ?? "";
 
   useEffect(() => {
-    if (!eventId) return;
+    if (!eventId) {
+      setLive(false);
+      return;
+    }
     let source: EventSource | null = null;
     let closed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
