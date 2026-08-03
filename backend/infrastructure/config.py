@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
     hold_duration_minutes: int = 10
+    sweep_interval_seconds: int = 60
+    stripe_api_key: str = "sk_test_localstripe"
+    stripe_api_base: str = "http://localhost:8420"
+    stripe_webhook_secret: str = ""
+    payment_currency: str = "usd"
 
 
 settings = Settings()

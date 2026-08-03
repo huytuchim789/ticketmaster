@@ -25,5 +25,10 @@ services:
       timeout: 5s
       retries: 5
 
+  localstripe:
+    image: adrienverge/localstripe:latest
+    ports:
+      - "8420:8420"
+
 volumes:
   postgres_data:
