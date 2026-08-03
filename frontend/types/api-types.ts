@@ -166,6 +166,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{eventId}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List seats (tickets) for an event with their status */
+        get: operations["listEventTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current user's bookings */
+        get: operations["myBookings"];
+        put?: never;
+        /** Reserve seats for an event */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a single booking */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a payment intent for a reserved booking */
+        post: operations["checkoutBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the payment intent (local test helper) */
+        post: operations["payBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -195,6 +281,18 @@ export interface components {
             token: string;
             user: components["schemas"]["User"];
         };
+        SeatMap: {
+            sections: components["schemas"]["SeatSection"][];
+        };
+        SeatSection: {
+            name: string;
+            price: number;
+            rows: components["schemas"]["SeatRow"][];
+        };
+        SeatRow: {
+            letter: string;
+            seats: number;
+        };
         Venue: {
             /** Format: uuid */
             id: string;
@@ -203,6 +301,7 @@ export interface components {
             city: string;
             state?: string | null;
             capacity: number;
+            seatMap?: components["schemas"]["SeatMap"];
         };
         VenueCreateRequest: {
             name: string;
@@ -210,6 +309,7 @@ export interface components {
             city: string;
             state?: string | null;
             capacity: number;
+            seatMap: components["schemas"]["SeatMap"];
         };
         VenueUpdateRequest: {
             name: string;
@@ -217,6 +317,7 @@ export interface components {
             city: string;
             state?: string | null;
             capacity: number;
+            seatMap: components["schemas"]["SeatMap"];
         };
         VenueListResponse: {
             items: components["schemas"]["Venue"][];
@@ -293,6 +394,71 @@ export interface components {
             /** @default 12 */
             limit: number;
             hasMore: boolean;
+        };
+        /** @enum {string} */
+        TicketStatus: "available" | "reserved" | "sold";
+        Ticket: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            section: string;
+            row: string;
+            seatNumber: string;
+            price: number;
+            status: components["schemas"]["TicketStatus"];
+        };
+        TicketListResponse: {
+            items: components["schemas"]["Ticket"][];
+            total: number;
+        };
+        /** @enum {string} */
+        BookingStatus: "reserved" | "confirmed" | "cancelled" | "expired";
+        /** @enum {string} */
+        PaymentStatus: "unpaid" | "paid";
+        BookingSeat: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            row: string;
+            seatNumber: string;
+            price: number;
+        };
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            event?: components["schemas"]["Event"];
+            quantity: number;
+            totalPrice: number;
+            status: components["schemas"]["BookingStatus"];
+            paymentStatus: components["schemas"]["PaymentStatus"];
+            seats: components["schemas"]["BookingSeat"][];
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: date-time */
+            confirmedAt?: string | null;
+            /** Format: date-time */
+            cancelledAt?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookingCreateRequest: {
+            /** Format: uuid */
+            eventId: string;
+            seatIds: string[];
+            idempotencyKey: string;
+        };
+        BookingListResponse: {
+            items: components["schemas"]["Booking"][];
+            total: number;
+        };
+        CheckoutResponse: {
+            paymentIntentId: string;
+            clientSecret: string;
         };
     };
     responses: {
@@ -763,6 +929,162 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listEventTickets: {
+        parameters: {
+            query?: {
+                section?: string;
+            };
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seats for the event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketListResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    myBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay - booking already created for this key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Booking created (reserved) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    checkoutBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payment intent created (or existing one reused) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    payBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payment intent confirmed; booking is confirmed asynchronously via webhook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }
