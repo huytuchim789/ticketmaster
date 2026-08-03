@@ -1,6 +1,8 @@
 import { HttpResponse } from "msw";
 import { events } from "../data";
+import { getEventTickets } from "../db";
 import { http } from "./http";
+import { HTTP_STATUS } from "@/lib/constants";
 
 export const eventsHandlers = [
   http.get("/events", ({ query }) => {
@@ -65,8 +67,18 @@ export const eventsHandlers = [
   http.get("/events/{eventId}", ({ params }) => {
     const event = events.find((e) => e.id === params.eventId);
     if (!event) {
-      return HttpResponse.json({ detail: "Event not found." }, { status: 404 });
+      return HttpResponse.json({ detail: "Event not found." }, { status: HTTP_STATUS.NOT_FOUND });
     }
     return HttpResponse.json(event);
+  }),
+
+  http.get("/events/{eventId}/tickets", ({ params, query }) => {
+    const event = events.find((e) => e.id === params.eventId);
+    if (!event) {
+      return HttpResponse.json({ detail: "Event not found." }, { status: HTTP_STATUS.NOT_FOUND });
+    }
+    const section = query.get("section") ?? undefined;
+    const items = getEventTickets(event.id, section);
+    return HttpResponse.json({ items, total: items.length });
   }),
 ];

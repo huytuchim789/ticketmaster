@@ -1,5 +1,16 @@
 import type { Event, Performer, Venue } from "@/types";
 
+export interface SeatSectionConfig {
+  name: string;
+  price: number;
+  rows: number;
+  seatsPerRow: number;
+}
+
+export interface SeatMapConfig {
+  sections: SeatSectionConfig[];
+}
+
 const date = (daysFromNow: number, hour = 19) => {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
@@ -33,6 +44,30 @@ export const venues: Venue[] = [
     capacity: 600,
   },
 ];
+
+export const venueSeatMaps: Record<string, SeatMapConfig> = {
+  [venues[0].id]: {
+    sections: [
+      { name: "VIP", price: 2500000, rows: 4, seatsPerRow: 20 },
+      { name: "A", price: 1500000, rows: 6, seatsPerRow: 24 },
+      { name: "B", price: 800000, rows: 8, seatsPerRow: 30 },
+    ],
+  },
+  [venues[1].id]: {
+    sections: [
+      { name: "VIP", price: 3500000, rows: 6, seatsPerRow: 24 },
+      { name: "A", price: 2000000, rows: 10, seatsPerRow: 30 },
+      { name: "B", price: 1200000, rows: 12, seatsPerRow: 40 },
+    ],
+  },
+  [venues[2].id]: {
+    sections: [
+      { name: "VIP", price: 4000000, rows: 4, seatsPerRow: 12 },
+      { name: "A", price: 2500000, rows: 6, seatsPerRow: 16 },
+      { name: "B", price: 1500000, rows: 8, seatsPerRow: 20 },
+    ],
+  },
+};
 
 export const performers: Performer[] = [
   { id: "a0000000-0000-0000-0000-000000000001", name: "Son Tung M-TP", genre: "V-Pop", description: "Vietnam's biggest pop star." },
