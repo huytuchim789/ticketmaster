@@ -41,6 +41,9 @@ def _ensure_test_db() -> Generator[None, None, None]:
 @pytest.fixture(scope="session")
 def test_engine() -> Generator:
     engine = create_engine(_test_db_url())
+    # Drop first so schema drift (new columns/tables from later migrations)
+    # never leaves the test DB stale across runs.
+    Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     # Full-text + fuzzy search (pg_trgm) mirror the production extension/index.
     with engine.begin() as conn:
