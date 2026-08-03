@@ -11,16 +11,28 @@ from application.use_cases.events import (
     ListEvents,
     UpdateEvent,
 )
+from application.use_cases.tickets import ListTickets
 from infrastructure.database.models import Event as EventModel
+from infrastructure.database.models import Ticket as TicketModel
 from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.performer_repository import PerformerRepository
-from interfaces.api.deps import get_event_cache, get_event_repo, get_performer_repo
+from infrastructure.database.repository.ticket_repository import TicketRepository
+from infrastructure.database.repository.venue_repository import VenueRepository
+from interfaces.api.deps import (
+    get_event_cache,
+    get_event_repo,
+    get_performer_repo,
+    get_ticket_repo,
+    get_venue_repo,
+)
 from interfaces.schemas.generated import (
     Event,
     EventCreateRequest,
     EventListResponse,
     EventUpdateRequest,
     Performer,
+    Ticket,
+    TicketListResponse,
     Venue,
 )
 
@@ -53,6 +65,18 @@ def _to_event_response(event: EventModel) -> Event:
             )
             for p in event.performers
         ],
+    )
+
+
+def _to_ticket_response(ticket: TicketModel) -> Ticket:
+    return Ticket(
+        id=ticket.id,
+        eventId=ticket.event_id,
+        section=ticket.section,
+        row=ticket.row,
+        seatNumber=ticket.seat_number,
+        price=ticket.price,
+        status=ticket.status,
     )
 
 
@@ -93,14 +117,29 @@ def list_events(
     return result
 
 
+@router.get("/{event_id}/tickets", response_model=TicketListResponse)
+def list_event_tickets(
+    response: Response,
+    event_id: UUID,
+    section: str | None = Query(default=None),
+    event_repo: EventRepository = Depends(get_event_repo),
+    ticket_repo: TicketRepository = Depends(get_ticket_repo),
+) -> TicketListResponse:
+    items, total = ListTickets().execute(ticket_repo, event_repo, event_id, section)
+    response.headers["Cache-Control"] = "public, max-age=30"
+    return TicketListResponse(items=[_to_ticket_response(t) for t in items], total=total)
+
+
 @router.post("", response_model=Event, status_code=status.HTTP_201_CREATED)
 def create_event(
     body: EventCreateRequest,
     event_repo: EventRepository = Depends(get_event_repo),
     performer_repo: PerformerRepository = Depends(get_performer_repo),
+    venue_repo: VenueRepository = Depends(get_venue_repo),
+    ticket_repo: TicketRepository = Depends(get_ticket_repo),
     cache: EventCache = Depends(get_event_cache),
 ) -> Event:
-    event = CreateEvent().execute(event_repo, performer_repo, body)
+    event = CreateEvent().execute(event_repo, performer_repo, venue_repo, ticket_repo, body)
     cache.bump_list()
     return _to_event_response(event)
 

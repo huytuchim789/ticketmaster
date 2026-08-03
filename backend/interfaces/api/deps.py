@@ -10,11 +10,14 @@ from domain.interfaces.services.cache import DistributedLock, KVStore
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
 from infrastructure.database.models import User as UserModel
+from infrastructure.database.repository.booking_repository import BookingRepository
 from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.performer_repository import PerformerRepository
+from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.database.repository.user_repository import UserRepository
 from infrastructure.database.repository.venue_repository import VenueRepository
 from infrastructure.database.session import SessionLocal
+from infrastructure.external.stripe import StripeClient
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -64,6 +67,18 @@ def get_performer_repo(db: Session = Depends(get_db)) -> PerformerRepository:
 
 def get_event_repo(db: Session = Depends(get_db)) -> EventRepository:
     return EventRepository(db)
+
+
+def get_ticket_repo(db: Session = Depends(get_db)) -> TicketRepository:
+    return TicketRepository(db)
+
+
+def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
+    return BookingRepository(db)
+
+
+def get_stripe_client() -> StripeClient:
+    return StripeClient()
 
 
 def get_current_user(

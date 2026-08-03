@@ -7,6 +7,8 @@ from infrastructure.database.models import Event as EventModel
 from infrastructure.database.models import Performer as PerformerModel
 from infrastructure.database.repository.event_repository import EventRepository
 from infrastructure.database.repository.performer_repository import PerformerRepository
+from infrastructure.database.repository.ticket_repository import TicketRepository
+from infrastructure.database.repository.venue_repository import VenueRepository
 from interfaces.schemas.generated import EventCreateRequest, EventUpdateRequest
 
 
@@ -69,9 +71,14 @@ class CreateEvent:
         self,
         event_repo: EventRepository,
         performer_repo: PerformerRepository,
+        venue_repo: VenueRepository,
+        ticket_repo: TicketRepository,
         body: EventCreateRequest,
     ) -> EventModel:
         performers = _resolve_performers(performer_repo, body.performerIds)
+        venue = venue_repo.find_by_id(str(body.venueId))
+        if venue is None:
+            raise EventConflictError(f"Venue {body.venueId} not found")
         event = EventModel(
             venue_id=body.venueId,
             name=body.name,
@@ -81,6 +88,10 @@ class CreateEvent:
             status=body.status.value if body.status is not None else "active",
             performers=performers,
         )
+        # Flush first so event.id is populated (Python-side default) before
+        # ticket rows reference it, then let save() commit everything together.
+        event_repo.add_and_flush(event)
+        ticket_repo.create_for_event(event.id, venue.seat_map or {})
         return event_repo.save(event)
 
 
