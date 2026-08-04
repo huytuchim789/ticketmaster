@@ -39,8 +39,7 @@ backend/                 # FastAPI — Clean Architecture (3 layers)
 └── tests/               # unit/ · integration/ · concurrency/
 ```
 
-`frontend/` is a separate Next.js app. `frontend/yay/` is an unrelated nested
-git repo — NEVER stage or touch it.
+`frontend/` is a separate Next.js app.
 
 ---
 
@@ -138,4 +137,3 @@ also enforced by the pre-commit hook and CI (GitHub Actions).
 
 - Next.js 14 App Router + TypeScript + Tailwind, Bun as the package manager.
 - Verify with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`.
-- Do not modify `frontend/yay/`.
