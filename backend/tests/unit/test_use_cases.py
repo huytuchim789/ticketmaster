@@ -14,7 +14,9 @@ from application.services.auth_service import (
 )
 from domain.entities import User
 from domain.interfaces.repositories.user_repository import UserRepository
-from infrastructure.security import create_access_token, hash_password
+from infrastructure.security import SecurityService
+
+security = SecurityService()
 
 
 def make_repo() -> Any:
@@ -26,7 +28,7 @@ def make_user(email: str = "jane@example.com", password: str = "secret123") -> U
         id=uuid4(),
         email=email,
         name="Jane",
-        password_hash=hash_password(password),
+        password_hash=security.hash_password(password),
     )
 
 
@@ -36,7 +38,7 @@ def test_register_user_success() -> None:
     saved_user = make_user()
     repo.save.return_value = saved_user
 
-    token, user = RegisterUser().execute(repo, "Jane", "jane@example.com", "secret123")
+    token, user = RegisterUser(security).execute(repo, "Jane", "jane@example.com", "secret123")
 
     assert token
     assert user.id == saved_user.id
@@ -50,7 +52,7 @@ def test_register_user_duplicate_email_raises() -> None:
     repo.find_by_email.return_value = make_user()
 
     with pytest.raises(EmailAlreadyExistsError):
-        RegisterUser().execute(repo, "Jane", "jane@example.com", "secret123")
+        RegisterUser(security).execute(repo, "Jane", "jane@example.com", "secret123")
 
     repo.save.assert_not_called()
 
@@ -59,7 +61,7 @@ def test_login_user_success() -> None:
     repo = make_repo()
     repo.find_by_email.return_value = make_user(password="secret123")
 
-    token, user = LoginUser().execute(repo, "jane@example.com", "secret123")
+    token, user = LoginUser(security).execute(repo, "jane@example.com", "secret123")
 
     assert token
     assert user.email == "jane@example.com"
@@ -71,7 +73,7 @@ def test_login_user_wrong_password_raises() -> None:
     repo.find_by_email.return_value = make_user(password="correct")
 
     with pytest.raises(InvalidCredentialsError):
-        LoginUser().execute(repo, "jane@example.com", "wrongpass")
+        LoginUser(security).execute(repo, "jane@example.com", "wrongpass")
 
 
 def test_login_user_unknown_email_raises() -> None:
@@ -79,7 +81,7 @@ def test_login_user_unknown_email_raises() -> None:
     repo.find_by_email.return_value = None
 
     with pytest.raises(InvalidCredentialsError):
-        LoginUser().execute(repo, "ghost@example.com", "secret123")
+        LoginUser(security).execute(repo, "ghost@example.com", "secret123")
 
 
 def test_get_current_user_success() -> None:
@@ -87,7 +89,7 @@ def test_get_current_user_success() -> None:
     user = make_user()
     repo.find_by_id.return_value = user
 
-    found = GetCurrentUser().execute(repo, create_access_token(str(user.id)))
+    found = GetCurrentUser(security).execute(repo, security.create_access_token(str(user.id)))
 
     assert found.id == user.id
     repo.find_by_id.assert_called_once_with(str(user.id))
@@ -95,4 +97,4 @@ def test_get_current_user_success() -> None:
 
 def test_get_current_user_invalid_token_raises() -> None:
     with pytest.raises(InvalidTokenError):
-        GetCurrentUser().execute(make_repo(), "garbage-token")
+        GetCurrentUser(security).execute(make_repo(), "garbage-token")

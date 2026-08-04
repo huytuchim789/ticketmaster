@@ -80,6 +80,26 @@
 | 📡 Live seat updates | `FastAPI publishes → Redis Pub/Sub → SSE endpoint → Next.js EventSource` |
 | 💳 Payment | `Next.js → FastAPI → Stripe (or localstripe in dev)` → webhook confirms booking |
 
+### Backend Layering
+
+The backend is a strict 3-layer Clean Architecture with **ports & adapters** (Dependency Inversion):
+
+```
+interfaces/  ──▶  application/  ──▶  domain/
+ (FastAPI,       (use cases,        (entities +
+  composition      DTOs)              Protocol ports)
+  root deps.py)
+     │
+     └──────▶ infrastructure/  (concrete adapters: SQLAlchemy, Redis, Stripe, JWT)
+```
+
+- `domain/` is pure Python — entities + `Protocol` ports only. No SQLAlchemy, FastAPI, or settings.
+- `application/` implements use cases and depends **only** on `domain`. It never imports `infrastructure` or `interfaces.schemas` — capabilities like Stripe, JWT or Redis are injected via `Protocol` ports (`PaymentGateway`, `SecurityService`, `SeatEventBus`, …).
+- `infrastructure/` provides concrete adapters that *structurally* satisfy the ports (no inheritance required).
+- `interfaces/` is the outer adapter: `deps.py` is the composition root that wires concrete adapters into the use cases; routers use `Depends(get_*)` and the `interfaces/api/mappers.py` response mappers.
+
+**The dependency matrix is machine-enforced**: `backend/scripts/check_architecture.py` (run via `uv run poe arch-check`, also in pre-commit and CI) fails the build on any forbidden import (e.g. `application → infrastructure`).
+
 ---
 
 ## 🧱 Tech Stack
@@ -109,14 +129,34 @@ ticketmaster/
 ├── contracts/
 │   └── openapi.yaml         # API contract (single source of truth)
 │
-├── backend/                 # FastAPI — Clean Architecture
+├── backend/                 # FastAPI — Clean Architecture (3 layers)
 │   ├── main.py              # App entry point + lifespan tasks
-│   ├── domain/              # Entities, repository & service interfaces
-│   ├── application/         # Use cases, booking sweeper, event cache
-│   ├── infrastructure/      # DB models, repositories, Redis cache, seat bus, Stripe
-│   ├── interfaces/          # API routes (v1) + generated Pydantic schemas
+│   ├── domain/              # Layer 3 — pure, no dependencies
+│   │   ├── entities/        # Dataclass entities (+ status constants)
+│   │   └── interfaces/      # Protocol ports
+│   │       ├── repositories/  # user, venue, performer, event, ticket, booking
+│   │       └── services/      # payment, security, seat bus, cache/lock
+│   ├── application/         # Layer 2 — depends only on domain
+│   │   ├── dto/             # Frozen DTOs (e.g. CheckoutResult)
+│   │   ├── services/        # auth, venue, performer, event, ticket, booking,
+│   │   │                    #   + booking sweeper + event cache
+│   │   └── exceptions.py
+│   ├── infrastructure/      # Layer 1 — concrete adapters (SQLAlchemy, Redis, Stripe)
+│   │   ├── database/
+│   │   │   ├── models/      # ORM models
+│   │   │   ├── repository/  # repo adapters (implement the ports)
+│   │   │   └── mappers.py   # ORM → domain ONLY
+│   │   ├── cache/  events/  external/  config.py  security.py
+│   ├── interfaces/          # Layer 0 — FastAPI wiring (composition root)
+│   │   ├── api/
+│   │   │   ├── deps.py      # composition root (builds concrete adapters)
+│   │   │   ├── mappers.py   # domain → response schemas ONLY
+│   │   │   ├── exception_handlers.py
+│   │   │   └── v1/          # auth, me, venues, performers, events, bookings
+│   │   └── schemas/generated.py   # Pydantic from OpenAPI contract
+│   ├── scripts/check_architecture.py  # dependency-matrix gate (uv run poe arch-check)
+│   ├── scripts/seed.py
 │   ├── migrations/          # Alembic
-│   ├── scripts/seed.py      # Seed venues, performers, events & tickets
 │   └── tests/               # unit/ · integration/ · concurrency/
 │
 └── frontend/                # Next.js 14 App Router
@@ -266,6 +306,7 @@ Interactive docs are available at **http://localhost:8000/docs**.
 cd backend
 uv run ruff check .                  # lint
 uv run ruff format --check .         # formatting
+uv run poe arch-check                # clean-architecture import gate
 uv run mypy .                        # typecheck
 uv run pytest                        # unit + integration + concurrency tests
 ```
@@ -282,7 +323,7 @@ bun run build                        # production build
 
 ### CI (GitHub Actions)
 
-- **Backend CI**: ruff lint + format, mypy, pytest against a PostgreSQL service container
+- **Backend CI**: ruff lint + format, clean-architecture import gate, mypy, pytest against a PostgreSQL service container
 - **Frontend CI**: ESLint, typecheck, vitest, production build
 
 ---

@@ -58,6 +58,9 @@ jobs:
       - name: Format check
         run: uv run ruff format --check .
 
+      - name: Architecture check
+        run: uv run poe arch-check
+
       - name: Typecheck
         run: uv run mypy .
 

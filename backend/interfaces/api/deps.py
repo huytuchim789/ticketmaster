@@ -16,6 +16,7 @@ from domain.interfaces.repositories.venue_repository import VenueRepository
 from domain.interfaces.services.cache import DistributedLock, KVStore
 from domain.interfaces.services.payment import PaymentGateway
 from domain.interfaces.services.seat_bus import SeatEventBus
+from domain.interfaces.services.security import SecurityService
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
 from infrastructure.database.repository.booking_repository import (
@@ -37,6 +38,7 @@ from infrastructure.database.repository.venue_repository import (
 from infrastructure.database.session import SessionLocal
 from infrastructure.events import build_seat_event_bus
 from infrastructure.external.stripe import StripeClient
+from infrastructure.security import SecurityService as SecurityServiceImpl
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -109,13 +111,18 @@ def get_stripe_client() -> PaymentGateway:
     return StripeClient()
 
 
+def get_security_service() -> SecurityService:
+    return SecurityServiceImpl()
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     repo: UserRepository = Depends(get_user_repo),
+    security: SecurityService = Depends(get_security_service),
 ) -> User:
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing bearer token",
         )
-    return GetCurrentUser().execute(repo, credentials.credentials)
+    return GetCurrentUser(security).execute(repo, credentials.credentials)
