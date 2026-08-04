@@ -5,6 +5,8 @@ from typing import cast
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
+from domain.entities import Event, Performer
+from infrastructure.database.mappers import event_to_domain
 from infrastructure.database.models import Event as EventModel
 from infrastructure.database.models import Performer as PerformerModel
 
@@ -22,7 +24,7 @@ class EventRepository:
         status: str = "active",
         page: int = 1,
         limit: int = 12,
-    ) -> tuple[list[EventModel], int]:
+    ) -> tuple[list[Event], int]:
         offset = (page - 1) * limit
         query = select(EventModel).offset(offset).limit(limit)
         count_query = select(func.count(EventModel.id)).where(EventModel.status == status)
@@ -69,27 +71,59 @@ class EventRepository:
             query.options(selectinload(EventModel.venue), selectinload(EventModel.performers))
         ).scalars()
         items = cast(list[EventModel], list(result))
-        return items, total
+        return [event_to_domain(e) for e in items], total
 
-    def find_by_id(self, event_id: str) -> EventModel | None:
-        return self.db.get(EventModel, event_id)
+    def find_by_id(self, event_id: str) -> Event | None:
+        event = self.db.get(EventModel, event_id)
+        return event_to_domain(event) if event is not None else None
 
-    def save(self, event: EventModel) -> EventModel:
-        self.db.add(event)
+    def save(self, event: Event) -> Event:
+        model = self.db.get(EventModel, event.id)
+        if model is None:
+            model = EventModel(id=event.id)
+            self.db.add(model)
+        model.venue_id = event.venue_id
+        model.name = event.name
+        model.description = event.description
+        model.start_date = event.start_date
+        model.end_date = event.end_date
+        model.status = event.status
+        model.performers = self._resolve_performers(event.performers)
         self.db.commit()
-        self.db.refresh(event)
-        return event
+        self.db.refresh(model)
+        return event_to_domain(model)
 
-    def add_and_flush(self, event: EventModel) -> None:
-        self.db.add(event)
+    def add_and_flush(self, event: Event) -> None:
+        model = EventModel(
+            id=event.id,
+            venue_id=event.venue_id,
+            name=event.name,
+            description=event.description,
+            start_date=event.start_date,
+            end_date=event.end_date,
+            status=event.status,
+            performers=self._resolve_performers(event.performers),
+        )
+        self.db.add(model)
         self.db.flush()
 
-    def replace_performers(self, event: EventModel, performers: list[PerformerModel]) -> EventModel:
-        event.performers = performers
-        self.db.commit()
-        self.db.refresh(event)
-        return event
+    def _resolve_performers(self, performers: list[Performer]) -> list[PerformerModel]:
+        if not performers:
+            return []
+        ids = [p.id for p in performers]
+        return list(self.db.query(PerformerModel).filter(PerformerModel.id.in_(ids)))
 
-    def delete(self, event: EventModel) -> None:
-        self.db.delete(event)
+    def replace_performers(self, event: Event, performers: list[Performer]) -> Event:
+        model = self.db.get(EventModel, event.id)
+        if model is None:
+            raise ValueError(f"Event {event.id} not found")
+        model.performers = self._resolve_performers(performers)
         self.db.commit()
+        self.db.refresh(model)
+        return event_to_domain(model)
+
+    def delete(self, event: Event) -> None:
+        model = self.db.get(EventModel, event.id)
+        if model is not None:
+            self.db.delete(model)
+            self.db.commit()

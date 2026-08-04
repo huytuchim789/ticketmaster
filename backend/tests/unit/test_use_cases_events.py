@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
 from uuid import UUID, uuid4
@@ -13,14 +14,11 @@ from application.services.event_service import (
     ListEvents,
     UpdateEvent,
 )
-from infrastructure.database.models import Event as EventModel
-from infrastructure.database.models import Performer as PerformerModel
-from infrastructure.database.models import Venue as VenueModel
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.performer_repository import PerformerRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
-from infrastructure.database.repository.venue_repository import VenueRepository
-from interfaces.schemas.generated import EventCreateRequest, EventUpdateRequest, Status
+from domain.entities import Event, Performer, Venue
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
+from domain.interfaces.repositories.venue_repository import VenueRepository
 
 
 def make_event_repo() -> Any:
@@ -39,8 +37,8 @@ def make_ticket_repo() -> Any:
     return MagicMock(spec=TicketRepository)
 
 
-def make_venue() -> VenueModel:
-    return VenueModel(
+def make_venue() -> Venue:
+    return Venue(
         id=uuid4(),
         name="Venue",
         address="addr",
@@ -52,20 +50,26 @@ def make_venue() -> VenueModel:
     )
 
 
-def make_event(status: str = "active") -> EventModel:
-    return EventModel(
+def make_event(status: str = "active") -> Event:
+    now = datetime.now(UTC)
+    return Event(
         id=uuid4(),
         venue_id=uuid4(),
         name="Concert",
         description="desc",
-        start_date="2026-09-01T19:00:00Z",
-        end_date="2026-09-01T22:00:00Z",
+        start_date=now,
+        end_date=now + timedelta(hours=3),
         status=status,
     )
 
 
-def make_performer() -> PerformerModel:
-    return PerformerModel(id=uuid4(), name="Singer", genre="V-Pop")
+def make_performer() -> Performer:
+    return Performer(id=uuid4(), name="Singer", genre="V-Pop")
+
+
+def make_window() -> tuple[Any, Any]:
+    now = datetime.now(UTC)
+    return now, now + timedelta(hours=3)
 
 
 def test_list_events_calls_repo() -> None:
@@ -116,15 +120,20 @@ def test_create_event_success() -> None:
     event_repo.save.return_value = created
     event_repo.add_and_flush.side_effect = lambda event: setattr(event, "id", uuid4())
 
-    body = EventCreateRequest(
-        venueId=venue.id,
-        name="Concert",
-        description="desc",
-        startDate="2026-09-01T19:00:00Z",
-        endDate="2026-09-01T22:00:00Z",
-        performerIds=[performer.id],
+    start, end = make_window()
+    result = CreateEvent().execute(
+        event_repo,
+        performer_repo,
+        venue_repo,
+        ticket_repo,
+        venue.id,
+        "Concert",
+        "desc",
+        start,
+        end,
+        "active",
+        [performer.id],
     )
-    result = CreateEvent().execute(event_repo, performer_repo, venue_repo, ticket_repo, body)
 
     assert result.id == created.id
     performer_repo.find_by_id.assert_called_once_with(str(performer.id))
@@ -144,16 +153,21 @@ def test_create_event_missing_venue_raises() -> None:
     performer_repo.find_by_id.return_value = performer
     venue_repo.find_by_id.return_value = None
 
-    body = EventCreateRequest(
-        venueId=uuid4(),
-        name="Concert",
-        description="desc",
-        startDate="2026-09-01T19:00:00Z",
-        endDate="2026-09-01T22:00:00Z",
-        performerIds=[performer.id],
-    )
+    start, end = make_window()
     with pytest.raises(EventConflictError):
-        CreateEvent().execute(event_repo, performer_repo, venue_repo, ticket_repo, body)
+        CreateEvent().execute(
+            event_repo,
+            performer_repo,
+            venue_repo,
+            ticket_repo,
+            uuid4(),
+            "Concert",
+            "desc",
+            start,
+            end,
+            "active",
+            [performer.id],
+        )
 
     event_repo.save.assert_not_called()
     ticket_repo.create_for_event.assert_not_called()
@@ -166,16 +180,21 @@ def test_create_event_missing_performer_raises() -> None:
     ticket_repo = make_ticket_repo()
     performer_repo.find_by_id.return_value = None
 
-    body = EventCreateRequest(
-        venueId=uuid4(),
-        name="Concert",
-        description="desc",
-        startDate="2026-09-01T19:00:00Z",
-        endDate="2026-09-01T22:00:00Z",
-        performerIds=[uuid4()],
-    )
+    start, end = make_window()
     with pytest.raises(EventConflictError):
-        CreateEvent().execute(event_repo, performer_repo, venue_repo, ticket_repo, body)
+        CreateEvent().execute(
+            event_repo,
+            performer_repo,
+            venue_repo,
+            ticket_repo,
+            uuid4(),
+            "Concert",
+            "desc",
+            start,
+            end,
+            "active",
+            [uuid4()],
+        )
 
     event_repo.save.assert_not_called()
     venue_repo.find_by_id.assert_not_called()
@@ -188,38 +207,45 @@ def test_update_event_success() -> None:
     event_repo.find_by_id.return_value = event
     performer = make_performer()
     performer_repo.find_by_id.return_value = performer
-    event_repo.replace_performers.return_value = event
+    event_repo.save.return_value = event
 
-    body = EventUpdateRequest(
-        venueId=uuid4(),
-        name="New",
-        description="new",
-        startDate="2026-10-01T19:00:00Z",
-        endDate="2026-10-01T22:00:00Z",
-        status=Status.sold_out,
-        performerIds=[performer.id],
+    start, end = make_window()
+    result = UpdateEvent().execute(
+        event_repo,
+        performer_repo,
+        event.id,
+        uuid4(),
+        "New",
+        "new",
+        start,
+        end,
+        "sold_out",
+        [performer.id],
     )
-    result = UpdateEvent().execute(event_repo, performer_repo, event.id, body)
 
     assert result.id == event.id
     assert event.status == "sold_out"
-    event_repo.replace_performers.assert_called_once()
+    event_repo.save.assert_called_once()
 
 
 def test_update_event_not_found_raises() -> None:
     event_repo = make_event_repo()
     event_repo.find_by_id.return_value = None
 
-    body = EventUpdateRequest(
-        venueId=uuid4(),
-        name="New",
-        description="new",
-        startDate="2026-10-01T19:00:00Z",
-        endDate="2026-10-01T22:00:00Z",
-        performerIds=[],
-    )
+    start, end = make_window()
     with pytest.raises(EventNotFoundError):
-        UpdateEvent().execute(event_repo, make_performer_repo(), uuid4(), body)
+        UpdateEvent().execute(
+            event_repo,
+            make_performer_repo(),
+            uuid4(),
+            uuid4(),
+            "New",
+            "new",
+            start,
+            end,
+            "active",
+            [],
+        )
 
 
 def test_delete_event_success() -> None:

@@ -12,17 +12,16 @@ from application.services.performer_service import (
     PerformerNotFoundError,
     UpdatePerformer,
 )
-from infrastructure.database.models import Performer as PerformerModel
-from infrastructure.database.repository.performer_repository import PerformerRepository
-from interfaces.schemas.generated import PerformerCreateRequest, PerformerUpdateRequest
+from domain.entities import Performer
+from domain.interfaces.repositories.performer_repository import PerformerRepository
 
 
 def make_repo() -> Any:
     return MagicMock(spec=PerformerRepository)
 
 
-def make_performer() -> PerformerModel:
-    return PerformerModel(id=uuid4(), name="Singer", genre="V-Pop", description=None)
+def make_performer() -> Performer:
+    return Performer(id=uuid4(), name="Singer", genre="V-Pop", description=None)
 
 
 def test_list_performers_calls_repo() -> None:
@@ -58,8 +57,7 @@ def test_create_performer_success() -> None:
     created = make_performer()
     repo.save.return_value = created
 
-    body = PerformerCreateRequest(name="Singer", genre="V-Pop")
-    result = CreatePerformer().execute(repo, body)
+    result = CreatePerformer().execute(repo, "Singer", "V-Pop", None)
 
     assert result.id == created.id
     repo.save.assert_called_once()
@@ -71,8 +69,7 @@ def test_update_performer_success() -> None:
     repo.find_by_id.return_value = performer
     repo.save.return_value = performer
 
-    body = PerformerUpdateRequest(name="New", genre="Rock", description="x")
-    result = UpdatePerformer().execute(repo, performer.id, body)
+    result = UpdatePerformer().execute(repo, performer.id, "New", "Rock", "x")
 
     assert result.name == "New"
     assert result.genre == "Rock"
@@ -82,9 +79,8 @@ def test_update_performer_not_found_raises() -> None:
     repo = make_repo()
     repo.find_by_id.return_value = None
 
-    body = PerformerUpdateRequest(name="New", genre="Rock")
     with pytest.raises(PerformerNotFoundError):
-        UpdatePerformer().execute(repo, uuid4(), body)
+        UpdatePerformer().execute(repo, uuid4(), "New", "Rock", None)
 
 
 def test_delete_performer_success() -> None:

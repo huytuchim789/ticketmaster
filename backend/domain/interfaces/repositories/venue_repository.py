@@ -1,9 +1,6 @@
-from __future__ import annotations
+from typing import Protocol
 
-from typing import TYPE_CHECKING, Protocol
-
-if TYPE_CHECKING:
-    from infrastructure.database.models import Venue as VenueModel
+from domain.entities import Venue
 
 
 class VenueRepository(Protocol):
@@ -11,10 +8,10 @@ class VenueRepository(Protocol):
     ``infrastructure.database.repository.venue_repository``.
     """
 
-    def find_all(self, search: str = "") -> tuple[list[VenueModel], int]: ...
+    def find_all(self, search: str = "") -> tuple[list[Venue], int]: ...
 
-    def find_by_id(self, venue_id: str) -> VenueModel | None: ...
+    def find_by_id(self, venue_id: str) -> Venue | None: ...
 
-    def save(self, venue: VenueModel) -> VenueModel: ...
+    def save(self, venue: Venue) -> Venue: ...
 
-    def delete(self, venue: VenueModel) -> None: ...
+    def delete(self, venue: Venue) -> None: ...

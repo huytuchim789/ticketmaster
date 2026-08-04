@@ -1,9 +1,6 @@
-from __future__ import annotations
+from typing import Protocol
 
-from typing import TYPE_CHECKING, Protocol
-
-if TYPE_CHECKING:
-    from infrastructure.database.models import Performer as PerformerModel
+from domain.entities import Performer
 
 
 class PerformerRepository(Protocol):
@@ -11,10 +8,10 @@ class PerformerRepository(Protocol):
     ``infrastructure.database.repository.performer_repository``.
     """
 
-    def find_all(self, search: str = "", genre: str = "") -> tuple[list[PerformerModel], int]: ...
+    def find_all(self, search: str = "", genre: str = "") -> tuple[list[Performer], int]: ...
 
-    def find_by_id(self, performer_id: str) -> PerformerModel | None: ...
+    def find_by_id(self, performer_id: str) -> Performer | None: ...
 
-    def save(self, performer: PerformerModel) -> PerformerModel: ...
+    def save(self, performer: Performer) -> Performer: ...
 
-    def delete(self, performer: PerformerModel) -> None: ...
+    def delete(self, performer: Performer) -> None: ...

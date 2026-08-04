@@ -1,12 +1,12 @@
 from sqlalchemy.orm import Session
 
-from infrastructure.database.models import User as UserModel
+from domain.entities import User
 from infrastructure.database.repository.user_repository import UserRepository
 from infrastructure.security import hash_password
 
 
-def _make_user(email: str) -> UserModel:
-    return UserModel(email=email, name="Repo User", password_hash=hash_password("secret"))
+def _make_user(email: str) -> User:
+    return User(email=email, name="Repo User", password_hash=hash_password("secret"))
 
 
 def test_save_assigns_id_and_commits(db_session: Session, user_repo: UserRepository) -> None:

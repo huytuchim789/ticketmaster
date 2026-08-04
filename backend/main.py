@@ -10,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from application.services.booking_sweeper import BookingSweeper
 from application.services.event_cache import EventCache
 from infrastructure.config import settings
+from infrastructure.database.repository.booking_repository import BookingRepository
+from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.database.session import SessionLocal
 from interfaces.api.deps import (
     close_event_cache,
@@ -33,7 +35,9 @@ logger = logging.getLogger(__name__)
 
 
 async def _run_sweep_loop() -> None:
-    sweeper = BookingSweeper(SessionLocal, bus=get_seat_event_bus())
+    sweeper = BookingSweeper(
+        SessionLocal, TicketRepository, BookingRepository, bus=get_seat_event_bus()
+    )
     interval = settings.sweep_interval_seconds
     while True:
         await asyncio.sleep(interval)

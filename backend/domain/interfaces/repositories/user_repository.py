@@ -1,9 +1,6 @@
-from __future__ import annotations
+from typing import Protocol
 
-from typing import TYPE_CHECKING, Protocol
-
-if TYPE_CHECKING:
-    from infrastructure.database.models import User as UserModel
+from domain.entities import User
 
 
 class UserRepository(Protocol):
@@ -11,8 +8,8 @@ class UserRepository(Protocol):
     ``infrastructure.database.repository.user_repository``.
     """
 
-    def find_by_email(self, email: str) -> UserModel | None: ...
+    def find_by_email(self, email: str) -> User | None: ...
 
-    def find_by_id(self, user_id: str) -> UserModel | None: ...
+    def find_by_id(self, user_id: str) -> User | None: ...
 
-    def save(self, user: UserModel) -> UserModel: ...
+    def save(self, user: User) -> User: ...

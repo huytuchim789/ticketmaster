@@ -1,15 +1,13 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from application.exceptions import ConflictError, NotFoundError
+from domain.entities import Event, Performer
 from domain.interfaces.repositories.event_repository import EventRepository
 from domain.interfaces.repositories.performer_repository import PerformerRepository
 from domain.interfaces.repositories.ticket_repository import TicketRepository
 from domain.interfaces.repositories.venue_repository import VenueRepository
-from infrastructure.database.models import Event as EventModel
-from infrastructure.database.models import Performer as PerformerModel
-from interfaces.schemas.generated import EventCreateRequest, EventUpdateRequest
 
 
 class EventNotFoundError(NotFoundError):
@@ -33,7 +31,7 @@ class ListEvents:
         to_date: date | None,
         page: int,
         limit: int,
-    ) -> tuple[list[EventModel], int]:
+    ) -> tuple[list[Event], int]:
         return repo.find_all(
             search=search,
             genre=genre,
@@ -46,17 +44,15 @@ class ListEvents:
 
 @dataclass
 class GetEvent:
-    def execute(self, repo: EventRepository, event_id: UUID) -> EventModel:
+    def execute(self, repo: EventRepository, event_id: UUID) -> Event:
         event = repo.find_by_id(str(event_id))
         if event is None:
             raise EventNotFoundError()
         return event
 
 
-def _resolve_performers(
-    repo: PerformerRepository, performer_ids: list[UUID]
-) -> list[PerformerModel]:
-    performers: list[PerformerModel] = []
+def _resolve_performers(repo: PerformerRepository, performer_ids: list[UUID]) -> list[Performer]:
+    performers: list[Performer] = []
     for performer_id in performer_ids:
         performer = repo.find_by_id(str(performer_id))
         if performer is None:
@@ -73,19 +69,25 @@ class CreateEvent:
         performer_repo: PerformerRepository,
         venue_repo: VenueRepository,
         ticket_repo: TicketRepository,
-        body: EventCreateRequest,
-    ) -> EventModel:
-        performers = _resolve_performers(performer_repo, body.performerIds)
-        venue = venue_repo.find_by_id(str(body.venueId))
+        venue_id: UUID,
+        name: str,
+        description: str,
+        start_date: datetime,
+        end_date: datetime,
+        status: str,
+        performer_ids: list[UUID],
+    ) -> Event:
+        performers = _resolve_performers(performer_repo, performer_ids)
+        venue = venue_repo.find_by_id(str(venue_id))
         if venue is None:
-            raise EventConflictError(f"Venue {body.venueId} not found")
-        event = EventModel(
-            venue_id=body.venueId,
-            name=body.name,
-            description=body.description,
-            start_date=body.startDate,
-            end_date=body.endDate,
-            status=body.status.value if body.status is not None else "active",
+            raise EventConflictError(f"Venue {venue_id} not found")
+        event = Event(
+            venue_id=venue_id,
+            name=name,
+            description=description,
+            start_date=start_date,
+            end_date=end_date,
+            status=status,
             performers=performers,
         )
         # Flush first so event.id is populated (Python-side default) before
@@ -102,19 +104,26 @@ class UpdateEvent:
         event_repo: EventRepository,
         performer_repo: PerformerRepository,
         event_id: UUID,
-        body: EventUpdateRequest,
-    ) -> EventModel:
+        venue_id: UUID,
+        name: str,
+        description: str,
+        start_date: datetime,
+        end_date: datetime,
+        status: str,
+        performer_ids: list[UUID],
+    ) -> Event:
         event = event_repo.find_by_id(str(event_id))
         if event is None:
             raise EventNotFoundError()
-        performers = _resolve_performers(performer_repo, body.performerIds)
-        event.venue_id = body.venueId
-        event.name = body.name
-        event.description = body.description
-        event.start_date = body.startDate
-        event.end_date = body.endDate
-        event.status = body.status.value if body.status is not None else event.status
-        return event_repo.replace_performers(event, performers)
+        performers = _resolve_performers(performer_repo, performer_ids)
+        event.venue_id = venue_id
+        event.name = name
+        event.description = description
+        event.start_date = start_date
+        event.end_date = end_date
+        event.status = status
+        event.performers = performers
+        return event_repo.save(event)
 
 
 @dataclass

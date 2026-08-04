@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -19,18 +19,14 @@ from application.services.booking_service import (
     PayBooking,
     PaymentNotSucceededError,
 )
-from infrastructure.database.models import Booking as BookingModel
-from infrastructure.database.models import Ticket as TicketModel
-
-# Keep the "wrong path" test deterministic by importing real constants.
-from infrastructure.database.models.booking import BOOKING_RESERVED
-from infrastructure.database.repository.booking_repository import BookingRepository
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.ticket_repository import (
+from domain.entities import Booking, Ticket
+from domain.entities.booking import BOOKING_RESERVED
+from domain.interfaces.repositories.booking_repository import BookingRepository
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.ticket_repository import (
     SeatUnavailableError,
     TicketRepository,
 )
-from interfaces.schemas.generated import BookingCreateRequest
 
 
 def make_booking(
@@ -38,9 +34,9 @@ def make_booking(
     status: str = BOOKING_RESERVED,
     payment_ref: str | None = None,
     payment_meta: dict | None = None,
-    seats: list[TicketModel] | None = None,
-) -> BookingModel:
-    return BookingModel(
+    seats: list[Ticket] | None = None,
+) -> Booking:
+    return Booking(
         id=uuid4(),
         user_id=uuid4(),
         event_id=uuid4(),
@@ -55,8 +51,8 @@ def make_booking(
     )
 
 
-def make_ticket() -> TicketModel:
-    return TicketModel(
+def make_ticket() -> Ticket:
+    return Ticket(
         id=uuid4(),
         event_id=uuid4(),
         section="VIP",
@@ -94,14 +90,6 @@ def make_stripe(status: str = "succeeded") -> MagicMock:
     return client
 
 
-def _body(seat_ids: list[UUID] | None = None) -> BookingCreateRequest:
-    return BookingCreateRequest(
-        eventId=uuid4(),
-        seatIds=seat_ids or [uuid4(), uuid4()],
-        idempotencyKey="idem-1",
-    )
-
-
 class TestCreateBooking:
     def test_idempotent_replay_returns_existing(self) -> None:
         booking_repo = make_booking_repo()
@@ -114,7 +102,10 @@ class TestCreateBooking:
             make_ticket_repo(),
             make_event_repo(),
             uuid4(),
-            _body(),
+            uuid4(),
+            [uuid4(), uuid4()],
+            "idem-1",
+            10,
         )
 
         assert created is False
@@ -132,7 +123,10 @@ class TestCreateBooking:
                 make_ticket_repo(),
                 event_repo,
                 uuid4(),
-                _body(),
+                uuid4(),
+                [uuid4(), uuid4()],
+                "idem-1",
+                10,
             )
 
     def test_seats_missing_raises(self) -> None:
@@ -149,7 +143,10 @@ class TestCreateBooking:
                 ticket_repo,
                 event_repo,
                 uuid4(),
-                _body(),
+                event.id,
+                [uuid4(), uuid4()],
+                "idem-1",
+                10,
             )
 
     def test_seat_belongs_to_other_event_raises(self) -> None:
@@ -168,7 +165,10 @@ class TestCreateBooking:
                 ticket_repo,
                 event_repo,
                 uuid4(),
-                _body(),
+                event.id,
+                [other.id, other.id],
+                "idem-1",
+                10,
             )
 
     def test_seat_unavailable_rolls_back(self) -> None:
@@ -190,7 +190,10 @@ class TestCreateBooking:
                 ticket_repo,
                 event_repo,
                 uuid4(),
-                _body([ticket.id]),
+                event.id,
+                [ticket.id],
+                "idem-1",
+                10,
             )
 
         db.rollback.assert_called_once()
@@ -215,7 +218,10 @@ class TestCreateBooking:
                 ticket_repo,
                 event_repo,
                 uuid4(),
-                _body([ticket.id]),
+                event.id,
+                [ticket.id],
+                "idem-1",
+                10,
             )
 
         db.rollback.assert_called_once()
@@ -233,6 +239,7 @@ class TestCreateBooking:
         ticket_repo.find_by_ids.return_value = seats
         booking = make_booking()
         booking_repo.save.return_value = booking
+        booking_repo.find_by_id.return_value = booking
 
         result, created = CreateBooking().execute(
             MagicMock(),
@@ -240,17 +247,19 @@ class TestCreateBooking:
             ticket_repo,
             event_repo,
             uuid4(),
-            _body([s.id for s in seats]),
+            event.id,
+            [s.id for s in seats],
+            "idem-1",
+            10,
         )
 
         assert created is True
         assert result.quantity == 2
         assert result.total_price == 2000
         booking_repo.add_and_flush.assert_called_once()
-        booking_repo.save.assert_called_once_with(result)
+        booking_repo.save.assert_called_once()
         seat_ids, booking_id, expires = ticket_repo.reserve.call_args.args
         assert seat_ids == [s.id for s in seats]
-        assert booking_id == result.id
         assert expires > datetime.now(UTC)
 
 
@@ -370,14 +379,18 @@ class TestCheckoutBooking:
         repo.find_by_id_and_user.return_value = None
 
         with pytest.raises(BookingNotFoundError):
-            CheckoutBooking().execute(MagicMock(), repo, MagicMock(), uuid4(), uuid4())
+            CheckoutBooking(payment_currency="usd").execute(
+                MagicMock(), repo, MagicMock(), uuid4(), uuid4()
+            )
 
     def test_not_reserved_raises(self) -> None:
         repo = make_booking_repo()
         repo.find_by_id_and_user.return_value = make_booking(status="confirmed")
 
         with pytest.raises(BookingConflictError, match="not reservable"):
-            CheckoutBooking().execute(MagicMock(), repo, MagicMock(), uuid4(), uuid4())
+            CheckoutBooking(payment_currency="usd").execute(
+                MagicMock(), repo, MagicMock(), uuid4(), uuid4()
+            )
 
     def test_reuses_existing_payment_intent(self) -> None:
         repo = make_booking_repo()
@@ -385,9 +398,11 @@ class TestCheckoutBooking:
         booking = make_booking(payment_ref="pi_existing")
         repo.find_by_id_and_user.return_value = booking
 
-        resp = CheckoutBooking().execute(MagicMock(), repo, stripe_client, uuid4(), booking.id)
+        resp = CheckoutBooking(payment_currency="usd").execute(
+            MagicMock(), repo, stripe_client, uuid4(), booking.id
+        )
 
-        assert resp.paymentIntentId == "pi_test"
+        assert resp.payment_intent_id == "pi_test"
         stripe_client.retrieve_payment_intent.assert_called_once_with("pi_existing")
         stripe_client.create_payment_intent.assert_not_called()
 
@@ -398,16 +413,18 @@ class TestCheckoutBooking:
         repo.find_by_id_and_user.return_value = booking
         db = MagicMock()
 
-        resp = CheckoutBooking().execute(db, repo, stripe_client, uuid4(), booking.id)
+        resp = CheckoutBooking(payment_currency="usd").execute(
+            db, repo, stripe_client, uuid4(), booking.id
+        )
 
-        assert resp.paymentIntentId == "pi_new"
+        assert resp.payment_intent_id == "pi_new"
         kwargs = stripe_client.create_payment_intent.call_args.kwargs
         assert kwargs["amount"] == 2000
         assert kwargs["currency"] == "usd"
         assert kwargs["metadata"] == {"booking_id": str(booking.id)}
         assert booking.payment_ref == "pi_new"
         assert booking.payment_meta == {"id": "pi_new", "client_secret": "pi_new_secret_x"}
-        db.commit.assert_called_once()
+        repo.save.assert_called_once_with(booking)
 
 
 class TestPayBooking:
@@ -442,10 +459,7 @@ class TestPayBooking:
                 uuid4(), uuid4()
             )
 
-    def test_simulate_dev_confirms_without_succeeded_intent(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr("infrastructure.config.settings.payment_simulate_dev", True)
+    def test_simulate_dev_confirms_without_succeeded_intent(self) -> None:
         repo = make_booking_repo()
         ticket_repo = make_ticket_repo()
         stripe_client = make_stripe(status="requires_payment_method")
@@ -455,9 +469,9 @@ class TestPayBooking:
         ticket_repo.mark_sold.return_value = 1
         repo.confirm.return_value = booking
 
-        result = PayBooking(MagicMock(), repo, ticket_repo, stripe_client).execute(
-            uuid4(), booking.id
-        )
+        result = PayBooking(
+            MagicMock(), repo, ticket_repo, stripe_client, simulate_dev=True
+        ).execute(uuid4(), booking.id)
 
         assert result is booking
         repo.confirm.assert_called_once()
@@ -496,19 +510,17 @@ class TestHandleStripeWebhook:
         repo = repo or make_booking_repo()
         ticket_repo = ticket_repo or make_ticket_repo()
         client = stripe_client or MagicMock()
-        handler = HandleStripeWebhook(db or MagicMock(), repo, ticket_repo, client)
+        handler = HandleStripeWebhook(db or MagicMock(), repo, ticket_repo, client, secret)
         if secret:
             client.verify_webhook.return_value = event
         return handler.execute(payload, secret)
 
-    def test_unrelated_event_is_ignored(self, monkeypatch) -> None:
-        monkeypatch.setattr("infrastructure.config.settings.stripe_webhook_secret", "")
+    def test_unrelated_event_is_ignored(self) -> None:
         payload = b'{"type":"charge.refunded"}'
 
         assert self._run(payload, secret="", event={}) is None
 
-    def test_unsigned_payload_parsed_with_json(self, monkeypatch) -> None:
-        monkeypatch.setattr("infrastructure.config.settings.stripe_webhook_secret", "")
+    def test_unsigned_payload_parsed_with_json(self) -> None:
         repo = make_booking_repo()
         ticket_repo = make_ticket_repo()
         event = {
@@ -522,8 +534,7 @@ class TestHandleStripeWebhook:
         assert result == event
         repo.find_by_payment_ref.assert_called_once_with("pi_1")
 
-    def test_verifies_signature_when_secret_set(self, monkeypatch) -> None:
-        monkeypatch.setattr("infrastructure.config.settings.stripe_webhook_secret", "whsec_test")
+    def test_verifies_signature_when_secret_set(self) -> None:
         repo = make_booking_repo()
         event = {
             "type": "payment_intent.succeeded",

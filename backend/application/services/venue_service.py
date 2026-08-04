@@ -2,9 +2,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from application.exceptions import NotFoundError
+from domain.entities import Venue
 from domain.interfaces.repositories.venue_repository import VenueRepository
-from infrastructure.database.models import Venue as VenueModel
-from interfaces.schemas.generated import VenueCreateRequest, VenueUpdateRequest
 
 
 class VenueNotFoundError(NotFoundError):
@@ -14,13 +13,13 @@ class VenueNotFoundError(NotFoundError):
 
 @dataclass
 class ListVenues:
-    def execute(self, repo: VenueRepository, search: str) -> tuple[list[VenueModel], int]:
+    def execute(self, repo: VenueRepository, search: str) -> tuple[list[Venue], int]:
         return repo.find_all(search=search)
 
 
 @dataclass
 class GetVenue:
-    def execute(self, repo: VenueRepository, venue_id: UUID) -> VenueModel:
+    def execute(self, repo: VenueRepository, venue_id: UUID) -> Venue:
         venue = repo.find_by_id(str(venue_id))
         if venue is None:
             raise VenueNotFoundError()
@@ -29,14 +28,23 @@ class GetVenue:
 
 @dataclass
 class CreateVenue:
-    def execute(self, repo: VenueRepository, body: VenueCreateRequest) -> VenueModel:
-        venue = VenueModel(
-            name=body.name,
-            address=body.address,
-            city=body.city,
-            state=body.state,
-            capacity=body.capacity,
-            seat_map=body.seatMap.model_dump() if body.seatMap else None,
+    def execute(
+        self,
+        repo: VenueRepository,
+        name: str,
+        address: str,
+        city: str,
+        capacity: int,
+        state: str | None = None,
+        seat_map: dict | None = None,
+    ) -> Venue:
+        venue = Venue(
+            name=name,
+            address=address,
+            city=city,
+            state=state,
+            capacity=capacity,
+            seat_map=seat_map,
         )
         return repo.save(venue)
 
@@ -44,17 +52,25 @@ class CreateVenue:
 @dataclass
 class UpdateVenue:
     def execute(
-        self, repo: VenueRepository, venue_id: UUID, body: VenueUpdateRequest
-    ) -> VenueModel:
+        self,
+        repo: VenueRepository,
+        venue_id: UUID,
+        name: str,
+        address: str,
+        city: str,
+        capacity: int,
+        state: str | None = None,
+        seat_map: dict | None = None,
+    ) -> Venue:
         venue = repo.find_by_id(str(venue_id))
         if venue is None:
             raise VenueNotFoundError()
-        venue.name = body.name
-        venue.address = body.address
-        venue.city = body.city
-        venue.state = body.state
-        venue.capacity = body.capacity
-        venue.seat_map = body.seatMap.model_dump() if body.seatMap else None
+        venue.name = name
+        venue.address = address
+        venue.city = city
+        venue.state = state
+        venue.capacity = capacity
+        venue.seat_map = seat_map
         return repo.save(venue)
 
 

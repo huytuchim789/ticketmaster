@@ -2,9 +2,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from application.exceptions import NotFoundError
+from domain.entities import Performer
 from domain.interfaces.repositories.performer_repository import PerformerRepository
-from infrastructure.database.models import Performer as PerformerModel
-from interfaces.schemas.generated import PerformerCreateRequest, PerformerUpdateRequest
 
 
 class PerformerNotFoundError(NotFoundError):
@@ -16,13 +15,13 @@ class PerformerNotFoundError(NotFoundError):
 class ListPerformers:
     def execute(
         self, repo: PerformerRepository, search: str, genre: str
-    ) -> tuple[list[PerformerModel], int]:
+    ) -> tuple[list[Performer], int]:
         return repo.find_all(search=search, genre=genre)
 
 
 @dataclass
 class GetPerformer:
-    def execute(self, repo: PerformerRepository, performer_id: UUID) -> PerformerModel:
+    def execute(self, repo: PerformerRepository, performer_id: UUID) -> Performer:
         performer = repo.find_by_id(str(performer_id))
         if performer is None:
             raise PerformerNotFoundError()
@@ -31,26 +30,33 @@ class GetPerformer:
 
 @dataclass
 class CreatePerformer:
-    def execute(self, repo: PerformerRepository, body: PerformerCreateRequest) -> PerformerModel:
-        performer = PerformerModel(
-            name=body.name,
-            genre=body.genre,
-            description=body.description,
-        )
+    def execute(
+        self,
+        repo: PerformerRepository,
+        name: str,
+        genre: str,
+        description: str | None = None,
+    ) -> Performer:
+        performer = Performer(name=name, genre=genre, description=description)
         return repo.save(performer)
 
 
 @dataclass
 class UpdatePerformer:
     def execute(
-        self, repo: PerformerRepository, performer_id: UUID, body: PerformerUpdateRequest
-    ) -> PerformerModel:
+        self,
+        repo: PerformerRepository,
+        performer_id: UUID,
+        name: str,
+        genre: str,
+        description: str | None = None,
+    ) -> Performer:
         performer = repo.find_by_id(str(performer_id))
         if performer is None:
             raise PerformerNotFoundError()
-        performer.name = body.name
-        performer.genre = body.genre
-        performer.description = body.description
+        performer.name = name
+        performer.genre = genre
+        performer.description = description
         return repo.save(performer)
 
 

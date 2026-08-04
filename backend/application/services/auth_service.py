@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 from application.exceptions import ConflictError, UnauthorizedError
+from domain.entities import User
 from domain.interfaces.repositories.user_repository import UserRepository
-from infrastructure.database.models import User as UserModel
 from infrastructure.security import (
     create_access_token,
     decode_access_token,
@@ -30,11 +30,11 @@ class InvalidTokenError(UnauthorizedError):
 class RegisterUser:
     def execute(
         self, repo: UserRepository, name: str, email: str, password: str
-    ) -> tuple[str, UserModel]:
+    ) -> tuple[str, User]:
         if repo.find_by_email(email) is not None:
             raise EmailAlreadyExistsError()
 
-        user = UserModel(
+        user = User(
             email=email,
             name=name,
             password_hash=hash_password(password),
@@ -47,7 +47,7 @@ class RegisterUser:
 
 @dataclass
 class LoginUser:
-    def execute(self, repo: UserRepository, email: str, password: str) -> tuple[str, UserModel]:
+    def execute(self, repo: UserRepository, email: str, password: str) -> tuple[str, User]:
         user = repo.find_by_email(email)
         if user is None or not verify_password(password, user.password_hash):
             raise InvalidCredentialsError()
@@ -58,7 +58,7 @@ class LoginUser:
 
 @dataclass
 class GetCurrentUser:
-    def execute(self, repo: UserRepository, token: str) -> UserModel:
+    def execute(self, repo: UserRepository, token: str) -> User:
         user_id = decode_access_token(token)
         if user_id is None:
             raise InvalidTokenError()

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from application.services.auth_service import GetCurrentUser
 from application.services.event_cache import EventCache
+from domain.entities import User
 from domain.interfaces.repositories.booking_repository import BookingRepository
 from domain.interfaces.repositories.event_repository import EventRepository
 from domain.interfaces.repositories.performer_repository import PerformerRepository
@@ -13,10 +14,10 @@ from domain.interfaces.repositories.ticket_repository import TicketRepository
 from domain.interfaces.repositories.user_repository import UserRepository
 from domain.interfaces.repositories.venue_repository import VenueRepository
 from domain.interfaces.services.cache import DistributedLock, KVStore
+from domain.interfaces.services.payment import PaymentGateway
 from domain.interfaces.services.seat_bus import SeatEventBus
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
-from infrastructure.database.models import User as UserModel
 from infrastructure.database.repository.booking_repository import (
     BookingRepository as BookingRepositoryImpl,
 )
@@ -104,14 +105,14 @@ def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
     return BookingRepositoryImpl(db)
 
 
-def get_stripe_client() -> StripeClient:
+def get_stripe_client() -> PaymentGateway:
     return StripeClient()
 
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     repo: UserRepository = Depends(get_user_repo),
-) -> UserModel:
+) -> User:
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
