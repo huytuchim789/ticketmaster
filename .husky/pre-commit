@@ -1,1 +1,1 @@
-cd backend && uv run ruff check . && uv run ruff format --check .
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run poe arch-check

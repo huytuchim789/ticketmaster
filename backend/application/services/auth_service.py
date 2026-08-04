@@ -3,12 +3,7 @@ from dataclasses import dataclass
 from application.exceptions import ConflictError, UnauthorizedError
 from domain.entities import User
 from domain.interfaces.repositories.user_repository import UserRepository
-from infrastructure.security import (
-    create_access_token,
-    decode_access_token,
-    hash_password,
-    verify_password,
-)
+from domain.interfaces.services.security import SecurityService
 
 
 class EmailAlreadyExistsError(ConflictError):
@@ -28,6 +23,8 @@ class InvalidTokenError(UnauthorizedError):
 
 @dataclass
 class RegisterUser:
+    security: SecurityService
+
     def execute(
         self, repo: UserRepository, name: str, email: str, password: str
     ) -> tuple[str, User]:
@@ -37,29 +34,33 @@ class RegisterUser:
         user = User(
             email=email,
             name=name,
-            password_hash=hash_password(password),
+            password_hash=self.security.hash_password(password),
         )
         user = repo.save(user)
 
-        token = create_access_token(str(user.id))
+        token = self.security.create_access_token(str(user.id))
         return token, user
 
 
 @dataclass
 class LoginUser:
+    security: SecurityService
+
     def execute(self, repo: UserRepository, email: str, password: str) -> tuple[str, User]:
         user = repo.find_by_email(email)
-        if user is None or not verify_password(password, user.password_hash):
+        if user is None or not self.security.verify_password(password, user.password_hash):
             raise InvalidCredentialsError()
 
-        token = create_access_token(str(user.id))
+        token = self.security.create_access_token(str(user.id))
         return token, user
 
 
 @dataclass
 class GetCurrentUser:
+    security: SecurityService
+
     def execute(self, repo: UserRepository, token: str) -> User:
-        user_id = decode_access_token(token)
+        user_id = self.security.decode_access_token(token)
         if user_id is None:
             raise InvalidTokenError()
         user = repo.find_by_id(user_id)
