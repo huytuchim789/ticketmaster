@@ -1,46 +1,36 @@
-from dataclasses import dataclass
-from datetime import datetime
-from decimal import Decimal
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from domain.entities.event import Event
+from domain.entities.ticket import Ticket
 
-class BookingStatus:
-    PENDING = "pending"
-    CONFIRMED = "confirmed"
-    CANCELLED = "cancelled"
+BOOKING_RESERVED = "reserved"
+BOOKING_CONFIRMED = "confirmed"
+BOOKING_CANCELLED = "cancelled"
+BOOKING_EXPIRED = "expired"
+
+PAYMENT_UNPAID = "unpaid"
+PAYMENT_PAID = "paid"
 
 
 @dataclass
 class Booking:
-    id: UUID
     user_id: UUID
-    ticket_ids: list[UUID]
-    total_price: Decimal
-    status: str
-    created_at: datetime
-    updated_at: datetime
-
-    @staticmethod
-    def create(
-        user_id: UUID,
-        ticket_ids: list[UUID],
-        total_price: Decimal,
-    ) -> "Booking":
-        now = datetime.utcnow()
-        return Booking(
-            id=uuid4(),
-            user_id=user_id,
-            ticket_ids=ticket_ids,
-            total_price=total_price,
-            status=BookingStatus.PENDING,
-            created_at=now,
-            updated_at=now,
-        )
-
-    def confirm(self) -> None:
-        self.status = BookingStatus.CONFIRMED
-        self.updated_at = datetime.utcnow()
-
-    def cancel(self) -> None:
-        self.status = BookingStatus.CANCELLED
-        self.updated_at = datetime.utcnow()
+    event_id: UUID
+    quantity: int
+    total_price: int
+    idempotency_key: str
+    status: str = BOOKING_RESERVED
+    payment_status: str = PAYMENT_UNPAID
+    payment_ref: str | None = None
+    payment_meta: dict | None = None
+    expires_at: datetime | None = None
+    confirmed_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    paid_at: datetime | None = None
+    seats: list[Ticket] = field(default_factory=list)
+    event: Event | None = None
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))

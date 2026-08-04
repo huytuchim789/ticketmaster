@@ -9,6 +9,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
+from domain.entities import Ticket
+from domain.interfaces.repositories.ticket_repository import SeatUnavailableError
+from infrastructure.database.mappers import ticket_to_domain
 from infrastructure.database.models import Ticket as TicketModel
 from infrastructure.database.models.ticket import (
     TICKET_AVAILABLE,
@@ -17,20 +20,16 @@ from infrastructure.database.models.ticket import (
 )
 
 
-class SeatUnavailableError(Exception):
-    """Raised when a seat can no longer be reserved."""
-
-
 @dataclass
 class TicketRepository:
     db: Session
 
-    def find_by_event(self, event_id: UUID, section: str | None = None) -> list[TicketModel]:
+    def find_by_event(self, event_id: UUID, section: str | None = None) -> list[Ticket]:
         query = select(TicketModel).where(TicketModel.event_id == event_id)
         if section:
             query = query.where(TicketModel.section == section)
         query = query.order_by(TicketModel.section, TicketModel.row, TicketModel.seat_number)
-        return list(self.db.execute(query).scalars())
+        return [ticket_to_domain(t) for t in self.db.execute(query).scalars()]
 
     def count_by_event(self, event_id: UUID, section: str | None = None) -> int:
         query = select(func.count(TicketModel.id)).where(TicketModel.event_id == event_id)
@@ -38,11 +37,11 @@ class TicketRepository:
             query = query.where(TicketModel.section == section)
         return self.db.execute(query).scalar_one()
 
-    def find_by_ids(self, ticket_ids: list[UUID]) -> list[TicketModel]:
+    def find_by_ids(self, ticket_ids: list[UUID]) -> list[Ticket]:
         query = select(TicketModel).where(TicketModel.id.in_(ticket_ids))
-        return list(self.db.execute(query).scalars())
+        return [ticket_to_domain(t) for t in self.db.execute(query).scalars()]
 
-    def create_for_event(self, event_id: UUID, seat_map: dict) -> list[TicketModel]:
+    def create_for_event(self, event_id: UUID, seat_map: dict) -> list[Ticket]:
         tickets: list[TicketModel] = []
         for section in seat_map.get("sections", []):
             for row in section.get("rows", []):
@@ -58,7 +57,7 @@ class TicketRepository:
                     )
         self.db.add_all(tickets)
         self.db.flush()
-        return tickets
+        return [ticket_to_domain(t) for t in tickets]
 
     def reserve(self, ticket_ids: list[UUID], booking_id: UUID, expires_at: datetime) -> None:
         for ticket_id in ticket_ids:

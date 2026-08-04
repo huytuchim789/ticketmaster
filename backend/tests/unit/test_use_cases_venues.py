@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.use_cases.venues import (
+from application.services.venue_service import (
     CreateVenue,
     DeleteVenue,
     GetVenue,
@@ -12,35 +12,20 @@ from application.use_cases.venues import (
     UpdateVenue,
     VenueNotFoundError,
 )
-from infrastructure.database.models import Venue as VenueModel
-from infrastructure.database.repository.venue_repository import VenueRepository
-from interfaces.schemas.generated import (
-    SeatMap,
-    SeatRow,
-    SeatSection,
-    VenueCreateRequest,
-    VenueUpdateRequest,
-)
+from domain.entities import Venue
+from domain.interfaces.repositories.venue_repository import VenueRepository
 
 
 def make_repo() -> Any:
     return MagicMock(spec=VenueRepository)
 
 
-def make_seat_map() -> SeatMap:
-    return SeatMap(
-        sections=[
-            SeatSection(
-                name="VIP",
-                price=1000,
-                rows=[SeatRow(letter="A", seats=2)],
-            )
-        ]
-    )
+def make_seat_map() -> dict:
+    return {"sections": [{"name": "VIP", "price": 1000, "rows": [{"letter": "A", "seats": 2}]}]}
 
 
-def make_venue() -> VenueModel:
-    return VenueModel(
+def make_venue() -> Venue:
+    return Venue(
         id=uuid4(),
         name="Stadium",
         address="1 ABC",
@@ -83,14 +68,12 @@ def test_create_venue_success() -> None:
     created = make_venue()
     repo.save.return_value = created
 
-    body = VenueCreateRequest(
-        name="Stadium", address="1 ABC", city="HCM", capacity=1000, seatMap=make_seat_map()
-    )
-    result = CreateVenue().execute(repo, body)
+    seat_map = make_seat_map()
+    result = CreateVenue().execute(repo, "Stadium", "1 ABC", "HCM", 1000, None, seat_map)
 
     assert result.id == created.id
     repo.save.assert_called_once()
-    assert repo.save.call_args.args[0].seat_map == make_seat_map().model_dump()
+    assert repo.save.call_args.args[0].seat_map == seat_map
 
 
 def test_update_venue_success() -> None:
@@ -99,25 +82,20 @@ def test_update_venue_success() -> None:
     repo.find_by_id.return_value = venue
     repo.save.return_value = venue
 
-    body = VenueUpdateRequest(
-        name="New", address="2 XYZ", city="HN", capacity=500, seatMap=make_seat_map()
-    )
-    result = UpdateVenue().execute(repo, venue.id, body)
+    seat_map = make_seat_map()
+    result = UpdateVenue().execute(repo, venue.id, "New", "2 XYZ", "HN", 500, None, seat_map)
 
     assert result.name == "New"
     assert result.capacity == 500
-    assert venue.seat_map == make_seat_map().model_dump()
+    assert venue.seat_map == seat_map
 
 
 def test_update_venue_not_found_raises() -> None:
     repo = make_repo()
     repo.find_by_id.return_value = None
 
-    body = VenueUpdateRequest(
-        name="New", address="2 XYZ", city="HN", capacity=500, seatMap=make_seat_map()
-    )
     with pytest.raises(VenueNotFoundError):
-        UpdateVenue().execute(repo, uuid4(), body)
+        UpdateVenue().execute(repo, uuid4(), "New", "2 XYZ", "HN", 500, None, None)
 
 
 def test_delete_venue_success() -> None:

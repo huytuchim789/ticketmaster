@@ -1,37 +1,23 @@
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
+
+from domain.entities.performer import Performer
+from domain.entities.venue import Venue
+
+EVENT_ACTIVE = "active"
 
 
 @dataclass
 class Event:
-    id: UUID
     venue_id: UUID
     name: str
     description: str
     start_date: datetime
     end_date: datetime
-    status: str
-    created_at: datetime
-    updated_at: datetime
-
-    @staticmethod
-    def create(
-        venue_id: UUID,
-        name: str,
-        description: str,
-        start_date: datetime,
-        end_date: datetime,
-    ) -> "Event":
-        now = datetime.utcnow()
-        return Event(
-            id=uuid4(),
-            venue_id=venue_id,
-            name=name,
-            description=description,
-            start_date=start_date,
-            end_date=end_date,
-            status="active",
-            created_at=now,
-            updated_at=now,
-        )
+    status: str = EVENT_ACTIVE
+    performers: list[Performer] = field(default_factory=list)
+    venue: Venue | None = None
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))

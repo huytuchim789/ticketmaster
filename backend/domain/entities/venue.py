@@ -1,38 +1,16 @@
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 
 @dataclass
 class Venue:
-    id: UUID
     name: str
     address: str
     city: str
-    state: str
     capacity: int
-    seat_map: dict
-    created_at: datetime
-    updated_at: datetime
-
-    @staticmethod
-    def create(
-        name: str,
-        address: str,
-        city: str,
-        state: str,
-        capacity: int,
-        seat_map: dict,
-    ) -> "Venue":
-        now = datetime.utcnow()
-        return Venue(
-            id=uuid4(),
-            name=name,
-            address=address,
-            city=city,
-            state=state,
-            capacity=capacity,
-            seat_map=seat_map,
-            created_at=now,
-            updated_at=now,
-        )
+    state: str | None = None
+    seat_map: dict | None = None
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))

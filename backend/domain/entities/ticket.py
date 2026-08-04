@@ -1,79 +1,22 @@
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from decimal import Decimal
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-HOLD_DURATION_MINUTES = 10
-
-
-class TicketStatus:
-    AVAILABLE = "available"
-    RESERVED = "reserved"
-    BOOKED = "booked"
+TICKET_AVAILABLE = "available"
+TICKET_RESERVED = "reserved"
+TICKET_SOLD = "sold"
 
 
 @dataclass
 class Ticket:
-    id: UUID
     event_id: UUID
-    booking_id: UUID | None
     section: str
     row: str
     seat_number: str
-    price: Decimal
-    status: str
-    version: int
-    hold_expires_at: datetime | None
-    created_at: datetime
-    updated_at: datetime
-
-    @staticmethod
-    def create(
-        event_id: UUID,
-        section: str,
-        row: str,
-        seat_number: str,
-        price: Decimal,
-    ) -> "Ticket":
-        now = datetime.utcnow()
-        return Ticket(
-            id=uuid4(),
-            event_id=event_id,
-            booking_id=None,
-            section=section,
-            row=row,
-            seat_number=seat_number,
-            price=price,
-            status=TicketStatus.AVAILABLE,
-            version=1,
-            hold_expires_at=None,
-            created_at=now,
-            updated_at=now,
-        )
-
-    def is_available(self) -> bool:
-        return self.status == TicketStatus.AVAILABLE or (
-            self.status == TicketStatus.RESERVED
-            and self.hold_expires_at is not None
-            and self.hold_expires_at < datetime.utcnow()
-        )
-
-    def reserve(self) -> None:
-        self.status = TicketStatus.RESERVED
-        self.hold_expires_at = datetime.utcnow() + timedelta(minutes=HOLD_DURATION_MINUTES)
-        self.version += 1
-        self.updated_at = datetime.utcnow()
-
-    def confirm_booking(self, booking_id: UUID) -> None:
-        self.status = TicketStatus.BOOKED
-        self.booking_id = booking_id
-        self.hold_expires_at = None
-        self.version += 1
-        self.updated_at = datetime.utcnow()
-
-    def release(self) -> None:
-        self.status = TicketStatus.AVAILABLE
-        self.booking_id = None
-        self.hold_expires_at = None
-        self.version += 1
-        self.updated_at = datetime.utcnow()
+    price: int
+    status: str = TICKET_AVAILABLE
+    expires_at: datetime | None = None
+    booking_id: UUID | None = None
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))

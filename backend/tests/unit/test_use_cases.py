@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.use_cases.users import (
+from application.services.auth_service import (
     EmailAlreadyExistsError,
     GetCurrentUser,
     InvalidCredentialsError,
@@ -12,8 +12,8 @@ from application.use_cases.users import (
     LoginUser,
     RegisterUser,
 )
-from infrastructure.database.models import User as UserModel
-from infrastructure.database.repository.user_repository import UserRepository
+from domain.entities import User
+from domain.interfaces.repositories.user_repository import UserRepository
 from infrastructure.security import create_access_token, hash_password
 
 
@@ -21,8 +21,8 @@ def make_repo() -> Any:
     return MagicMock(spec=UserRepository)
 
 
-def make_user(email: str = "jane@example.com", password: str = "secret123") -> UserModel:
-    return UserModel(
+def make_user(email: str = "jane@example.com", password: str = "secret123") -> User:
+    return User(
         id=uuid4(),
         email=email,
         name="Jane",
