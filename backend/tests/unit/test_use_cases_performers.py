@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.use_cases.performers import (
+from application.services.performer_service import (
     CreatePerformer,
     DeletePerformer,
     GetPerformer,

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from application.use_cases.bookings import (
+from application.services.booking_service import (
     BookingNotFoundError,
     CancelBooking,
     CheckoutBooking,
@@ -12,6 +12,9 @@ from application.use_cases.bookings import (
     ListBookings,
     PayBooking,
 )
+from domain.interfaces.repositories.booking_repository import BookingRepository
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
 from domain.interfaces.services.seat_bus import SeatEventBus
 from infrastructure.database.models import Booking as BookingModel
 from infrastructure.database.models.ticket import (
@@ -19,9 +22,6 @@ from infrastructure.database.models.ticket import (
     TICKET_RESERVED,
     TICKET_SOLD,
 )
-from infrastructure.database.repository.booking_repository import BookingRepository
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.external.stripe import StripeClient
 from interfaces.api.deps import (
     get_booking_repo,

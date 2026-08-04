@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.use_cases.users import (
+from application.services.auth_service import (
     EmailAlreadyExistsError,
     GetCurrentUser,
     InvalidCredentialsError,

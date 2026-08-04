@@ -9,15 +9,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from application.exceptions import ConflictError, NotFoundError
-from infrastructure.config import settings
-from infrastructure.database.models import Booking as BookingModel
-from infrastructure.database.models.booking import BOOKING_RESERVED
-from infrastructure.database.repository.booking_repository import BookingRepository
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.ticket_repository import (
+from domain.interfaces.repositories.booking_repository import BookingRepository
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.ticket_repository import (
     SeatUnavailableError,
     TicketRepository,
 )
+from infrastructure.config import settings
+from infrastructure.database.models import Booking as BookingModel
+from infrastructure.database.models.booking import BOOKING_RESERVED
 from infrastructure.external.stripe import StripeClient
 from interfaces.schemas.generated import BookingCreateRequest, CheckoutResponse
 

@@ -9,16 +9,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
+from domain.interfaces.repositories.ticket_repository import SeatUnavailableError
 from infrastructure.database.models import Ticket as TicketModel
 from infrastructure.database.models.ticket import (
     TICKET_AVAILABLE,
     TICKET_RESERVED,
     TICKET_SOLD,
 )
-
-
-class SeatUnavailableError(Exception):
-    """Raised when a seat can no longer be reserved."""
 
 
 @dataclass

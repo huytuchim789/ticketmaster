@@ -2,15 +2,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from application.use_cases.performers import (
+from application.services.performer_service import (
     CreatePerformer,
     DeletePerformer,
     GetPerformer,
     ListPerformers,
     UpdatePerformer,
 )
+from domain.interfaces.repositories.performer_repository import PerformerRepository
 from infrastructure.database.models import Performer as PerformerModel
-from infrastructure.database.repository.performer_repository import PerformerRepository
 from interfaces.api.deps import get_performer_repo
 from interfaces.schemas.generated import (
     Performer,

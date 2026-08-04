@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from application.exceptions import NotFoundError
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
 from infrastructure.database.models import Ticket as TicketModel
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
 
 
 class EventNotFoundError(NotFoundError):

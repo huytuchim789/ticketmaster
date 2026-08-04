@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, status
 
-from application.use_cases.users import LoginUser, RegisterUser
+from application.services.auth_service import LoginUser, RegisterUser
+from domain.interfaces.repositories.user_repository import UserRepository
 from infrastructure.database.models import User as UserModel
-from infrastructure.database.repository.user_repository import UserRepository
 from interfaces.api.deps import get_user_repo
 from interfaces.schemas.generated import AuthResponse, LoginRequest, RegisterRequest, User
 

@@ -4,19 +4,35 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from application.services.auth_service import GetCurrentUser
 from application.services.event_cache import EventCache
-from application.use_cases.users import GetCurrentUser
+from domain.interfaces.repositories.booking_repository import BookingRepository
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
+from domain.interfaces.repositories.user_repository import UserRepository
+from domain.interfaces.repositories.venue_repository import VenueRepository
 from domain.interfaces.services.cache import DistributedLock, KVStore
 from domain.interfaces.services.seat_bus import SeatEventBus
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
 from infrastructure.database.models import User as UserModel
-from infrastructure.database.repository.booking_repository import BookingRepository
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.performer_repository import PerformerRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
-from infrastructure.database.repository.user_repository import UserRepository
-from infrastructure.database.repository.venue_repository import VenueRepository
+from infrastructure.database.repository.booking_repository import (
+    BookingRepository as BookingRepositoryImpl,
+)
+from infrastructure.database.repository.event_repository import (
+    EventRepository as EventRepositoryImpl,
+)
+from infrastructure.database.repository.performer_repository import (
+    PerformerRepository as PerformerRepositoryImpl,
+)
+from infrastructure.database.repository.ticket_repository import (
+    TicketRepository as TicketRepositoryImpl,
+)
+from infrastructure.database.repository.user_repository import UserRepository as UserRepositoryImpl
+from infrastructure.database.repository.venue_repository import (
+    VenueRepository as VenueRepositoryImpl,
+)
 from infrastructure.database.session import SessionLocal
 from infrastructure.events import build_seat_event_bus
 from infrastructure.external.stripe import StripeClient
@@ -65,27 +81,27 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def get_user_repo(db: Session = Depends(get_db)) -> UserRepository:
-    return UserRepository(db)
+    return UserRepositoryImpl(db)
 
 
 def get_venue_repo(db: Session = Depends(get_db)) -> VenueRepository:
-    return VenueRepository(db)
+    return VenueRepositoryImpl(db)
 
 
 def get_performer_repo(db: Session = Depends(get_db)) -> PerformerRepository:
-    return PerformerRepository(db)
+    return PerformerRepositoryImpl(db)
 
 
 def get_event_repo(db: Session = Depends(get_db)) -> EventRepository:
-    return EventRepository(db)
+    return EventRepositoryImpl(db)
 
 
 def get_ticket_repo(db: Session = Depends(get_db)) -> TicketRepository:
-    return TicketRepository(db)
+    return TicketRepositoryImpl(db)
 
 
 def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
-    return BookingRepository(db)
+    return BookingRepositoryImpl(db)
 
 
 def get_stripe_client() -> StripeClient:

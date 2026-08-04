@@ -7,20 +7,20 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from application.services.event_cache import EventCache
-from application.use_cases.events import (
+from application.services.event_service import (
     CreateEvent,
     DeleteEvent,
     GetEvent,
     ListEvents,
     UpdateEvent,
 )
-from application.use_cases.tickets import ListTickets
+from application.services.ticket_service import ListTickets
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
+from domain.interfaces.repositories.venue_repository import VenueRepository
 from infrastructure.database.models import Event as EventModel
 from infrastructure.database.models import Ticket as TicketModel
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.performer_repository import PerformerRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
-from infrastructure.database.repository.venue_repository import VenueRepository
 from infrastructure.events.sse import format_event, stream_channel
 from interfaces.api.deps import (
     get_event_cache,

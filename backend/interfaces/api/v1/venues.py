@@ -2,15 +2,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from application.use_cases.venues import (
+from application.services.venue_service import (
     CreateVenue,
     DeleteVenue,
     GetVenue,
     ListVenues,
     UpdateVenue,
 )
+from domain.interfaces.repositories.venue_repository import VenueRepository
 from infrastructure.database.models import Venue as VenueModel
-from infrastructure.database.repository.venue_repository import VenueRepository
 from interfaces.api.deps import get_venue_repo
 from interfaces.schemas.generated import (
     SeatMap,

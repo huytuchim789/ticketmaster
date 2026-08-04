@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.use_cases.venues import (
+from application.services.venue_service import (
     CreateVenue,
     DeleteVenue,
     GetVenue,

@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from application.exceptions import NotFoundError
+from domain.interfaces.repositories.venue_repository import VenueRepository
 from infrastructure.database.models import Venue as VenueModel
-from infrastructure.database.repository.venue_repository import VenueRepository
 from interfaces.schemas.generated import VenueCreateRequest, VenueUpdateRequest
 
 

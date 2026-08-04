@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from application.exceptions import NotFoundError
+from domain.interfaces.repositories.performer_repository import PerformerRepository
 from infrastructure.database.models import Performer as PerformerModel
-from infrastructure.database.repository.performer_repository import PerformerRepository
 from interfaces.schemas.generated import PerformerCreateRequest, PerformerUpdateRequest
 
 

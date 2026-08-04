@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from application.use_cases.bookings import (
+from application.services.booking_service import (
     BookingConflictError,
     BookingNotFoundError,
     CancelBooking,

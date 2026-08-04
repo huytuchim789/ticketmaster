@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from application.use_cases.events import (
+from application.services.event_service import (
     CreateEvent,
     DeleteEvent,
     EventConflictError,

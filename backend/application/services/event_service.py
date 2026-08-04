@@ -3,12 +3,12 @@ from datetime import date
 from uuid import UUID
 
 from application.exceptions import ConflictError, NotFoundError
+from domain.interfaces.repositories.event_repository import EventRepository
+from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.interfaces.repositories.ticket_repository import TicketRepository
+from domain.interfaces.repositories.venue_repository import VenueRepository
 from infrastructure.database.models import Event as EventModel
 from infrastructure.database.models import Performer as PerformerModel
-from infrastructure.database.repository.event_repository import EventRepository
-from infrastructure.database.repository.performer_repository import PerformerRepository
-from infrastructure.database.repository.ticket_repository import TicketRepository
-from infrastructure.database.repository.venue_repository import VenueRepository
 from interfaces.schemas.generated import EventCreateRequest, EventUpdateRequest
 
 
