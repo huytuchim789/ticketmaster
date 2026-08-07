@@ -15,20 +15,20 @@ from application.services.event_service import (
     UpdateEvent,
 )
 from application.services.ticket_service import ListTickets
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.performer_repository import PerformerRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
-from domain.interfaces.repositories.venue_repository import VenueRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.performer_repository import PerformerRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
+from domain.ports.repositories.venue_repository import VenueRepository
 from infrastructure.events.sse import format_event, stream_channel
-from interfaces.api.deps import (
+from web.api.deps import (
     get_event_cache,
     get_event_repo,
     get_performer_repo,
     get_ticket_repo,
     get_venue_repo,
 )
-from interfaces.api.mappers import to_event_response, to_ticket_response
-from interfaces.schemas.generated import (
+from web.api.mappers import to_event_response, to_ticket_response
+from web.schemas.generated import (
     Event,
     EventCreateRequest,
     EventListResponse,

@@ -21,9 +21,9 @@ from application.services.booking_service import (
 )
 from domain.entities import Booking, Ticket
 from domain.entities.booking import BOOKING_RESERVED
-from domain.interfaces.repositories.booking_repository import BookingRepository
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.ticket_repository import (
+from domain.ports.repositories.booking_repository import BookingRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.ticket_repository import (
     SeatUnavailableError,
     TicketRepository,
 )

@@ -12,8 +12,8 @@ from infrastructure.config import settings
 from infrastructure.database import models  # noqa: F401
 from infrastructure.database.base import Base
 from infrastructure.database.repository.user_repository import UserRepository
-from interfaces.api.deps import get_db, get_event_cache
 from main import app
+from web.api.deps import get_db, get_event_cache
 
 TEST_DB_NAME = "ticketmaster_test"
 

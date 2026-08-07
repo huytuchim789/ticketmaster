@@ -1,14 +1,14 @@
 """Enforce the Clean Architecture dependency matrix.
 
 Checks every source file under domain/, application/, infrastructure/,
-interfaces/ and main.py, resolving first-party imports with the `ast` module
+web/ and main.py, resolving first-party imports with the `ast` module
 so no third-party packages are needed.
 
 Rules (a layer may never import a forbidden layer):
-    domain/         -> no application, infrastructure, interfaces
-    application/    -> no infrastructure, interfaces
-    infrastructure/ -> no interfaces, main
-    interfaces/     -> (outer adapter / composition root, free to import all)
+    domain/         -> no application, infrastructure, web
+    application/    -> no infrastructure, web
+    infrastructure/ -> no web, main
+    web/            -> (outer adapter / composition root, free to import all)
     main.py         -> (entry point, free to import all)
 
 Run:  uv run poe arch-check  (i.e. `python scripts/check_architecture.py`)
@@ -23,14 +23,14 @@ from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
-LAYERS = ("domain", "application", "infrastructure", "interfaces")
+LAYERS = ("domain", "application", "infrastructure", "web")
 
 # Layer -> the first-party roots it may NOT import.
 FORBIDDEN: dict[str, set[str]] = {
-    "domain": {"application", "infrastructure", "interfaces"},
-    "application": {"infrastructure", "interfaces"},
-    "infrastructure": {"interfaces", "main"},
-    "interfaces": set(),
+    "domain": {"application", "infrastructure", "web"},
+    "application": {"infrastructure", "web"},
+    "infrastructure": {"web", "main"},
+    "web": set(),
 }
 
 

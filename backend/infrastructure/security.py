@@ -10,7 +10,7 @@ from infrastructure.config import settings
 
 @dataclass
 class SecurityService:
-    """Concrete adapter satisfying ``domain.interfaces.services.security``.
+    """Concrete adapter satisfying ``domain.ports.services.security``.
 
     Pure JWT + bcrypt utility — no database or external I/O.
     """

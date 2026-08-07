@@ -3,7 +3,7 @@ from uuid import UUID
 
 from application.exceptions import NotFoundError
 from domain.entities import Performer
-from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.ports.repositories.performer_repository import PerformerRepository
 
 
 class PerformerNotFoundError(NotFoundError):

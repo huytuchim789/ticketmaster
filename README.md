@@ -85,7 +85,7 @@
 The backend is a strict 3-layer Clean Architecture with **ports & adapters** (Dependency Inversion):
 
 ```
-interfaces/  ──▶  application/  ──▶  domain/
+web/  ──▶  application/  ──▶  domain/
  (FastAPI,       (use cases,        (entities +
   composition      DTOs)              Protocol ports)
   root deps.py)
@@ -94,9 +94,9 @@ interfaces/  ──▶  application/  ──▶  domain/
 ```
 
 - `domain/` is pure Python — entities + `Protocol` ports only. No SQLAlchemy, FastAPI, or settings.
-- `application/` implements use cases and depends **only** on `domain`. It never imports `infrastructure` or `interfaces.schemas` — capabilities like Stripe, JWT or Redis are injected via `Protocol` ports (`PaymentGateway`, `SecurityService`, `SeatEventBus`, …).
+- `application/` implements use cases and depends **only** on `domain`. It never imports `infrastructure` or `web.schemas` — capabilities like Stripe, JWT or Redis are injected via `Protocol` ports (`PaymentGateway`, `SecurityService`, `SeatEventBus`, …).
 - `infrastructure/` provides concrete adapters that *structurally* satisfy the ports (no inheritance required).
-- `interfaces/` is the outer adapter: `deps.py` is the composition root that wires concrete adapters into the use cases; routers use `Depends(get_*)` and the `interfaces/api/mappers.py` response mappers.
+- `web/` is the outer adapter: `deps.py` is the composition root that wires concrete adapters into the use cases; routers use `Depends(get_*)` and the `web/api/mappers.py` response mappers.
 
 **The dependency matrix is machine-enforced**: `backend/scripts/check_architecture.py` (run via `uv run poe arch-check`, also in pre-commit and CI) fails the build on any forbidden import (e.g. `application → infrastructure`).
 
@@ -133,7 +133,7 @@ ticketmaster/
 │   ├── main.py              # App entry point + lifespan tasks
 │   ├── domain/              # Layer 3 — pure, no dependencies
 │   │   ├── entities/        # Dataclass entities (+ status constants)
-│   │   └── interfaces/      # Protocol ports
+│   │   └── ports/    # Protocol ports
 │   │       ├── repositories/  # user, venue, performer, event, ticket, booking
 │   │       └── services/      # payment, security, seat bus, cache/lock
 │   ├── application/         # Layer 2 — depends only on domain
@@ -147,7 +147,7 @@ ticketmaster/
 │   │   │   ├── repository/  # repo adapters (implement the ports)
 │   │   │   └── mappers.py   # ORM → domain ONLY
 │   │   ├── cache/  events/  external/  config.py  security.py
-│   ├── interfaces/          # Layer 0 — FastAPI wiring (composition root)
+│   ├── web/          # Layer 0 — FastAPI wiring (composition root)
 │   │   ├── api/
 │   │   │   ├── deps.py      # composition root (builds concrete adapters)
 │   │   │   ├── mappers.py   # domain → response schemas ONLY
@@ -273,7 +273,7 @@ Frontend settings (see `frontend/.env.local`):
 
 The API is **contract-first**: `contracts/openapi.yaml` is the single source of truth, and generated artifacts are committed:
 
-- Backend: `interfaces/schemas/generated.py` (via `datamodel-codegen`, `uv run poe generate-schemas`)
+- Backend: `web/schemas/generated.py` (via `datamodel-codegen`, `uv run poe generate-schemas`)
 - Frontend: `types/api-types.ts` (via `openapi-typescript`, `bun run generate:types`)
 
 **Endpoints:**

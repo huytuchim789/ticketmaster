@@ -13,7 +13,7 @@ from application.services.performer_service import (
     UpdatePerformer,
 )
 from domain.entities import Performer
-from domain.interfaces.repositories.performer_repository import PerformerRepository
+from domain.ports.repositories.performer_repository import PerformerRepository
 
 
 def make_repo() -> Any:

@@ -13,13 +13,13 @@ from application.services.booking_service import (
     PayBooking,
 )
 from domain.entities.ticket import TICKET_AVAILABLE, TICKET_RESERVED, TICKET_SOLD
-from domain.interfaces.repositories.booking_repository import BookingRepository
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
-from domain.interfaces.services.payment import PaymentGateway
-from domain.interfaces.services.seat_bus import SeatEventBus
+from domain.ports.repositories.booking_repository import BookingRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
+from domain.ports.services.payment import PaymentGateway
+from domain.ports.services.seat_bus import SeatEventBus
 from infrastructure.config import settings
-from interfaces.api.deps import (
+from web.api.deps import (
     get_booking_repo,
     get_current_user,
     get_db,
@@ -28,8 +28,8 @@ from interfaces.api.deps import (
     get_stripe_client,
     get_ticket_repo,
 )
-from interfaces.api.mappers import to_booking_response
-from interfaces.schemas.generated import (
+from web.api.mappers import to_booking_response
+from web.schemas.generated import (
     Booking,
     BookingCreateRequest,
     BookingListResponse,

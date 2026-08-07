@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
-from domain.interfaces.services.cache import DistributedLock, KVStore
+from domain.ports.services.cache import DistributedLock, KVStore
 
 logger = logging.getLogger(__name__)
 

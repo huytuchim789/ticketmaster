@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from application.services.event_cache import EventCache
 from infrastructure.database.models import Event, Venue
-from interfaces.api.deps import get_db, get_event_cache
 from main import app
 from tests.unit.test_event_cache import FakeKVStore, FakeLock
+from web.api.deps import get_db, get_event_cache
 
 
 class CountingKVStore(FakeKVStore):

@@ -5,7 +5,7 @@ import logging
 import redis
 from redis.exceptions import RedisError
 
-from domain.interfaces.services.seat_bus import SeatEventBus
+from domain.ports.services.seat_bus import SeatEventBus
 
 logger = logging.getLogger(__name__)
 
