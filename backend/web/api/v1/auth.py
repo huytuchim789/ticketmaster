@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 
 from application.services.auth_service import LoginUser, RegisterUser
-from domain.interfaces.repositories.user_repository import UserRepository
-from domain.interfaces.services.security import SecurityService
-from interfaces.api.deps import get_security_service, get_user_repo
-from interfaces.api.mappers import to_user_response
-from interfaces.schemas.generated import AuthResponse, LoginRequest, RegisterRequest
+from domain.ports.repositories.user_repository import UserRepository
+from domain.ports.services.security import SecurityService
+from web.api.deps import get_security_service, get_user_repo
+from web.api.mappers import to_user_response
+from web.schemas.generated import AuthResponse, LoginRequest, RegisterRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

@@ -5,7 +5,7 @@ import pytest
 from pydantic import BaseModel
 
 from application.services.event_cache import EventCache
-from domain.interfaces.services.cache import DistributedLock, KVStore
+from domain.ports.services.cache import DistributedLock, KVStore
 
 
 class Payload(BaseModel):

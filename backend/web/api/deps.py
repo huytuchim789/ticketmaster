@@ -7,16 +7,16 @@ from sqlalchemy.orm import Session
 from application.services.auth_service import GetCurrentUser
 from application.services.event_cache import EventCache
 from domain.entities import User
-from domain.interfaces.repositories.booking_repository import BookingRepository
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.performer_repository import PerformerRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
-from domain.interfaces.repositories.user_repository import UserRepository
-from domain.interfaces.repositories.venue_repository import VenueRepository
-from domain.interfaces.services.cache import DistributedLock, KVStore
-from domain.interfaces.services.payment import PaymentGateway
-from domain.interfaces.services.seat_bus import SeatEventBus
-from domain.interfaces.services.security import SecurityService
+from domain.ports.repositories.booking_repository import BookingRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.performer_repository import PerformerRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
+from domain.ports.repositories.user_repository import UserRepository
+from domain.ports.repositories.venue_repository import VenueRepository
+from domain.ports.services.cache import DistributedLock, KVStore
+from domain.ports.services.payment import PaymentGateway
+from domain.ports.services.seat_bus import SeatEventBus
+from domain.ports.services.security import SecurityService
 from infrastructure.cache import NoopDistributedLock, NoopKVStore, build_redis_adapters
 from infrastructure.config import settings
 from infrastructure.database.repository.booking_repository import (

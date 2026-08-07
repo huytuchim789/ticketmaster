@@ -13,7 +13,7 @@ from application.services.auth_service import (
     RegisterUser,
 )
 from domain.entities import User
-from domain.interfaces.repositories.user_repository import UserRepository
+from domain.ports.repositories.user_repository import UserRepository
 from infrastructure.security import SecurityService
 
 security = SecurityService()

@@ -13,8 +13,8 @@ from infrastructure.database.models import Booking as BookingModel
 from infrastructure.database.models import Ticket as TicketModel
 from infrastructure.database.repository.booking_repository import BookingRepository
 from infrastructure.database.repository.ticket_repository import TicketRepository
-from interfaces.api.deps import get_stripe_client
 from main import app
+from web.api.deps import get_stripe_client
 
 SEAT_MAP = {
     "sections": [
@@ -434,7 +434,7 @@ def test_seat_stream_sends_snapshot_and_updates(client, monkeypatch) -> None:
         assert channel == f"seats:{event_id}"
         yield formatter(f"{first_ticket}:reserved")
 
-    monkeypatch.setattr("interfaces.api.v1.events.stream_channel", fake_stream)
+    monkeypatch.setattr("web.api.v1.events.stream_channel", fake_stream)
 
     with client.stream("GET", f"/api/v1/events/{event_id}/tickets/stream") as response:
         assert response.status_code == 200
@@ -455,7 +455,7 @@ def test_seat_stream_sends_snapshot_and_updates(client, monkeypatch) -> None:
 
 
 def test_seat_events_published_on_reserve_cancel_and_pay(client) -> None:
-    from interfaces.api.deps import get_seat_event_bus
+    from web.api.deps import get_seat_event_bus
 
     published: list[tuple[str, str, str]] = []
 

@@ -12,13 +12,13 @@ from application.dto import CheckoutResult
 from application.exceptions import ConflictError, NotFoundError
 from domain.entities import Booking
 from domain.entities.booking import BOOKING_RESERVED
-from domain.interfaces.repositories.booking_repository import BookingRepository
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.ticket_repository import (
+from domain.ports.repositories.booking_repository import BookingRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.ticket_repository import (
     SeatUnavailableError,
     TicketRepository,
 )
-from domain.interfaces.services.payment import PaymentGateway
+from domain.ports.services.payment import PaymentGateway
 
 
 class BookingNotFoundError(NotFoundError):

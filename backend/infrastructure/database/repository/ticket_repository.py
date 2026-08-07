@@ -10,7 +10,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from domain.entities import Ticket
-from domain.interfaces.repositories.ticket_repository import SeatUnavailableError
+from domain.ports.repositories.ticket_repository import SeatUnavailableError
 from infrastructure.database.mappers import ticket_to_domain
 from infrastructure.database.models import Ticket as TicketModel
 from infrastructure.database.models.ticket import (

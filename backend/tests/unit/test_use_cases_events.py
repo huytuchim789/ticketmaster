@@ -15,10 +15,10 @@ from application.services.event_service import (
     UpdateEvent,
 )
 from domain.entities import Event, Performer, Venue
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.performer_repository import PerformerRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
-from domain.interfaces.repositories.venue_repository import VenueRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.performer_repository import PerformerRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
+from domain.ports.repositories.venue_repository import VenueRepository
 
 
 def make_event_repo() -> Any:

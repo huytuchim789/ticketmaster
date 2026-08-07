@@ -13,23 +13,23 @@ from infrastructure.config import settings
 from infrastructure.database.repository.booking_repository import BookingRepository
 from infrastructure.database.repository.ticket_repository import TicketRepository
 from infrastructure.database.session import SessionLocal
-from interfaces.api.deps import (
+from web.api.deps import (
     close_event_cache,
     get_event_cache,
     get_seat_event_bus,
 )
-from interfaces.api.exception_handlers import register_exception_handlers
-from interfaces.api.v1.auth import router as auth_router
-from interfaces.api.v1.bookings import (
+from web.api.exception_handlers import register_exception_handlers
+from web.api.v1.auth import router as auth_router
+from web.api.v1.bookings import (
     payments_router,
 )
-from interfaces.api.v1.bookings import (
+from web.api.v1.bookings import (
     router as bookings_router,
 )
-from interfaces.api.v1.events import router as events_router
-from interfaces.api.v1.me import router as me_router
-from interfaces.api.v1.performers import router as performers_router
-from interfaces.api.v1.venues import router as venues_router
+from web.api.v1.events import router as events_router
+from web.api.v1.me import router as me_router
+from web.api.v1.performers import router as performers_router
+from web.api.v1.venues import router as venues_router
 
 logger = logging.getLogger(__name__)
 

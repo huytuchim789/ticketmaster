@@ -13,7 +13,7 @@ from application.services.venue_service import (
     VenueNotFoundError,
 )
 from domain.entities import Venue
-from domain.interfaces.repositories.venue_repository import VenueRepository
+from domain.ports.repositories.venue_repository import VenueRepository
 
 
 def make_repo() -> Any:

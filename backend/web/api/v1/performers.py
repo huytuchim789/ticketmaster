@@ -9,10 +9,10 @@ from application.services.performer_service import (
     ListPerformers,
     UpdatePerformer,
 )
-from domain.interfaces.repositories.performer_repository import PerformerRepository
-from interfaces.api.deps import get_performer_repo
-from interfaces.api.mappers import to_performer_response
-from interfaces.schemas.generated import (
+from domain.ports.repositories.performer_repository import PerformerRepository
+from web.api.deps import get_performer_repo
+from web.api.mappers import to_performer_response
+from web.schemas.generated import (
     Performer,
     PerformerCreateRequest,
     PerformerListResponse,

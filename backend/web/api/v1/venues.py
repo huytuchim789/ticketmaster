@@ -9,10 +9,10 @@ from application.services.venue_service import (
     ListVenues,
     UpdateVenue,
 )
-from domain.interfaces.repositories.venue_repository import VenueRepository
-from interfaces.api.deps import get_venue_repo
-from interfaces.api.mappers import to_venue_response
-from interfaces.schemas.generated import (
+from domain.ports.repositories.venue_repository import VenueRepository
+from web.api.deps import get_venue_repo
+from web.api.mappers import to_venue_response
+from web.schemas.generated import (
     Venue,
     VenueCreateRequest,
     VenueListResponse,

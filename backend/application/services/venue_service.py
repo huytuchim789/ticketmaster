@@ -3,7 +3,7 @@ from uuid import UUID
 
 from application.exceptions import NotFoundError
 from domain.entities import Venue
-from domain.interfaces.repositories.venue_repository import VenueRepository
+from domain.ports.repositories.venue_repository import VenueRepository
 
 
 class VenueNotFoundError(NotFoundError):

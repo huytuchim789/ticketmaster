@@ -1,24 +1,24 @@
 from domain.entities import Booking, Event, Performer, Ticket, User, Venue
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     Booking as BookingResponse,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     BookingSeat,
     SeatMap,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     Event as EventResponse,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     Performer as PerformerResponse,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     Ticket as TicketResponse,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     User as UserResponse,
 )
-from interfaces.schemas.generated import (
+from web.schemas.generated import (
     Venue as VenueResponse,
 )
 

@@ -6,9 +6,9 @@ from collections.abc import Callable
 from sqlalchemy.orm import Session
 
 from domain.entities.ticket import TICKET_AVAILABLE
-from domain.interfaces.repositories.booking_repository import BookingRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
-from domain.interfaces.services.seat_bus import SeatEventBus
+from domain.ports.repositories.booking_repository import BookingRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
+from domain.ports.services.seat_bus import SeatEventBus
 
 logger = logging.getLogger(__name__)
 

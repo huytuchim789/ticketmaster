@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from application.exceptions import ConflictError, UnauthorizedError
 from domain.entities import User
-from domain.interfaces.repositories.user_repository import UserRepository
-from domain.interfaces.services.security import SecurityService
+from domain.ports.repositories.user_repository import UserRepository
+from domain.ports.services.security import SecurityService
 
 
 class EmailAlreadyExistsError(ConflictError):

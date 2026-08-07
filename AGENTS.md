@@ -10,7 +10,7 @@ backend/                 # FastAPI — Clean Architecture (3 layers)
 ├── main.py              # App entry point + lifespan tasks
 ├── domain/              # Layer 3 — pure, NO dependencies
 │   ├── entities/        # Plain dataclasses (mirror the ORM schema) + status constants
-│   └── interfaces/      # Protocol ports (structural typing)
+│   └── ports/    # Protocol ports (structural typing)
 │       ├── repositories/   # user, venue, performer, event, ticket, booking
 │       └── services/       # payment, security, seat bus, cache/lock
 ├── application/         # Layer 2 — depends ONLY on domain
@@ -28,7 +28,7 @@ backend/                 # FastAPI — Clean Architecture (3 layers)
 │   ├── external/stripe.py   # Stripe client (satisfies PaymentGateway)
 │   ├── config.py        # pydantic-settings
 │   └── security.py      # SecurityService (satisfies the security port)
-├── interfaces/          # Layer 0 — FastAPI wiring (outer adapter / composition root)
+├── web/          # Layer 0 — FastAPI wiring (outer adapter / composition root)
 │   ├── api/
 │   │   ├── deps.py              # Composition root (builds concrete adapters)
 │   │   ├── mappers.py           # domain → response schemas ONLY
@@ -51,24 +51,24 @@ A violation fails the build.
 
 | Layer             | May import                              | FORBIDDEN                          |
 |-------------------|-----------------------------------------|------------------------------------|
-| `domain/`         | stdlib, `domain.*`                      | `application`, `infrastructure`, `interfaces` |
-| `application/`    | stdlib, `domain.*`, `application.*`     | `infrastructure`, `interfaces` (incl. `interfaces.schemas`) |
-| `infrastructure/` | stdlib, `domain.*`, `application.*`, `infrastructure.*` | `interfaces`, `main` |
-| `interfaces/`     | everything (outer adapter)              | —                                  |
+| `domain/`         | stdlib, `domain.*`                      | `application`, `infrastructure`, `web` |
+| `application/`    | stdlib, `domain.*`, `application.*`     | `infrastructure`, `web` (incl. `web.schemas`) |
+| `infrastructure/` | stdlib, `domain.*`, `application.*`, `infrastructure.*` | `web`, `main` |
+| `web/`     | everything (outer adapter)              | —                                  |
 | `main.py`         | everything (entry point)                | —                                  |
 
 Consequences you MUST respect:
 
-- `application/` never imports `infrastructure.*` or `interfaces.schemas.*`.
+- `application/` never imports `infrastructure.*` or `web.schemas.*`.
   If `application` needs a capability that lives in `infrastructure`
   (DB, Redis, Stripe, JWT, config), define a **Protocol port** in
-  `domain/interfaces/services/` (or a repository port) and let the caller /
+  `domain/ports/services/` (or a repository port) and let the caller /
   composition root inject the concrete adapter.
 - `domain/` is pure: no SQLAlchemy, no FastAPI, no Pydantic, no settings.
   Status/state strings live as module constants inside the entity file.
-- `infrastructure/` never imports `interfaces.*` or `main`.
+- `infrastructure/` never imports `web.*` or `main`.
 - The ONLY place that imports `infrastructure.*` concrete classes into the
-  web layer is `interfaces/api/deps.py` (the composition root). Routers use
+  web layer is `web/api/deps.py` (the composition root). Routers use
   `Depends(get_*)` from `deps.py` — they do not import infra directly.
 
 ---
@@ -78,14 +78,14 @@ Consequences you MUST respect:
 | You want to add…                 | Put it in                                             | Shape |
 |----------------------------------|-------------------------------------------------------|-------|
 | Entity / status constant         | `domain/entities/<name>.py` + re-export in `__init__.py` | `@dataclass`, plain fields |
-| Port (capability)                | `domain/interfaces/services/<name>.py`                | `Protocol` with method stubs |
-| Repository port                  | `domain/interfaces/repositories/<name>_repository.py` | `Protocol`, typed against `domain.entities` |
+| Port (capability)                | `domain/ports/services/<name>.py`                | `Protocol` with method stubs |
+| Repository port                  | `domain/ports/repositories/<name>_repository.py` | `Protocol`, typed against `domain.entities` |
 | Use case / service               | `application/services/<name>_service.py`              | `@dataclass` + `execute(...)` |
 | DTO crossing the boundary        | `application/dto/<name>.py` (frozen dataclass)        | `frozen=True` |
 | Repository adapter (concrete)    | `infrastructure/database/repository/<name>_repository.py` | `@dataclass(db: Session)`, implements the Protocol, maps via mappers |
 | ORM model                        | `infrastructure/database/models/<name>.py`            | SQLAlchemy `Mapped`/`mapped_column` |
-| Router / endpoint                | `interfaces/api/v1/<name>.py` + register in `v1/__init__.py` | uses `Depends(get_*)` + `interfaces/api/mappers.py` |
-| Response schema                  | `contracts/openapi.yaml` → regenerate `interfaces/schemas/generated.py` | do NOT hand-edit the generated file |
+| Router / endpoint                | `web/api/v1/<name>.py` + register in `v1/__init__.py` | uses `Depends(get_*)` + `web/api/mappers.py` |
+| Response schema                  | `contracts/openapi.yaml` → regenerate `web/schemas/generated.py` | do NOT hand-edit the generated file |
 | Migration                        | `backend/migrations/` via `uv run alembic`            | — |
 
 ### Service signature conventions
@@ -97,14 +97,14 @@ Consequences you MUST respect:
 
 ### Mapper split (one direction each)
 - `infrastructure/database/mappers.py`: ORM → domain ONLY (`*_to_domain`).
-- `interfaces/api/mappers.py`: domain → response schema ONLY (`to_*_response`).
+- `web/api/mappers.py`: domain → response schema ONLY (`to_*_response`).
 - Never map response → domain or domain → ORM.
 
 ### Repositories
 - Receive/return domain entities. On save: `model = db.get(Model, entity.id)`,
   create if missing, copy fields, `commit()` + `refresh()`, then return
   `*_to_domain(model)`.
-- `SeatUnavailableError` lives in `domain/interfaces/repositories/ticket_repository.py`.
+- `SeatUnavailableError` lives in `domain/ports/repositories/ticket_repository.py`.
 
 ---
 

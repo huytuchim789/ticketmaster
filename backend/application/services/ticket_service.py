@@ -5,8 +5,8 @@ from uuid import UUID
 
 from application.exceptions import NotFoundError
 from domain.entities import Ticket
-from domain.interfaces.repositories.event_repository import EventRepository
-from domain.interfaces.repositories.ticket_repository import TicketRepository
+from domain.ports.repositories.event_repository import EventRepository
+from domain.ports.repositories.ticket_repository import TicketRepository
 
 
 class EventNotFoundError(NotFoundError):

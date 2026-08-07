@@ -39,7 +39,7 @@ package = false
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-exclude = ["migrations", "interfaces/schemas/generated.py"]
+exclude = ["migrations", "web/schemas/generated.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -48,16 +48,16 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["main", "domain", "application", "infrastructure", "interfaces"]
+known-first-party = ["main", "domain", "application", "infrastructure", "web"]
 
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true
 plugins = ["pydantic.mypy"]
-exclude = ["migrations", "interfaces/schemas/generated.py"]
+exclude = ["migrations", "web/schemas/generated.py"]
 
 [[tool.mypy.overrides]]
-module = "interfaces.schemas.generated"
+module = "web.schemas.generated"
 ignore_errors = true
 
 [tool.pytest.ini_options]
@@ -65,7 +65,7 @@ testpaths = ["tests"]
 addopts = "-q"
 
 [tool.poe.tasks]
-generate-schemas = "datamodel-codegen --input ../contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output interfaces/schemas/generated.py"
+generate-schemas = "datamodel-codegen --input ../contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output web/schemas/generated.py"
 lint = "ruff check ."
 format = "ruff format ."
 typecheck = "mypy ."
